@@ -3,12 +3,12 @@
 ## Ad ve alt başlık
 - **Uygulama adı** (en fazla 30 karakter): `Reklamdaki Oyun`
 - **Alt başlık** (App Store, en fazla 30 karakter): `Reklamdaki oyunlar, gerçekten`
-- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamda gördüğün o oyunlar burada: pim çek, ordunu büyüt, suyu ayır, arıdan kaç!`
+- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki o oyunlar gerçekten burada! Tek başına ya da 2–4 kişi aynı telefonda.`
 
 ## Uzun açıklama
 Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları biliyorsun. Pimi çekip altını kurtarmak, kapılardan geçip orduyu büyütmek, renkli suları tüplere ayırmak…
 
-**Reklamdaki Oyun'da hepsi gerçekten var.**
+**Reklamdaki Oyun'da hepsi gerçekten var. Üstelik arkadaşlarınla aynı telefonda da oynayabilirsin.**
 
 🎯 **5 oyun, 150 bölüm**
 • **Pim Çek:** Pimleri doğru sırayla çek, altın kahramana, lav uzağa.
@@ -42,6 +42,9 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 | Dosya | Nerede kullanılır |
 |---|---|
 | `Assets/Icon/icon.png` | Uygulama ikonu (Unity'ye "Projeyi Kur" ile tanıtılır) |
+| `StoreArt/logo.png` | Saydam logo (web, sosyal medya, basın) |
+| `StoreArt/promo_kare_1080.png` | Instagram gönderisi |
+| `StoreArt/promo_hikaye_1080x1920.png` | Instagram/TikTok hikâyesi |
 | `StoreArt/play_icon_512.png` | Google Play mağaza ikonu |
 | `StoreArt/play_feature_1024x500.png` | Google Play öne çıkan görsel |
 | `StoreArt/ios/*.png` | App Store ekran görüntüleri (6.9", 1320×2868) |
@@ -54,3 +57,12 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 4. Proje klasöründe `python Tools/store_art.py` çalıştır. Çerçeveli ve başlıklı görseller `StoreArt/ios` ve `StoreArt/android` içine yazılır.
 
 Python için bir kez `pip install pillow` gerekir.
+
+## Yayın öncesi kontrol listesi
+- [ ] Unity'de derleme ve tüm Doğrula testleri temiz (Pin, Run, Shoot, Sort, Bee, Party, Town, Cloud, Ayarlar)
+- [ ] Satış modeli kararı: 9,99 TL ücretli mi, yoksa ücretsiz + kilit açma mı? (Kod buna göre değişir.)
+- [ ] Gerçek ekran görüntüleri (F12) + `python Tools/store_art.py`
+- [ ] Gizlilik politikası sayfası (bağlantı)
+- [ ] iOS: Apple Developer hesabı (yıllık 99 $), Mac + Xcode, iCloud yetkisi, TestFlight denemesi
+- [ ] Android: Google Play Console hesabı (bir kerelik 25 $), imzalı AAB, dahili test
+- [ ] Gerçek telefonda deneme: ses, titreşim, çentikli ekran, performans
