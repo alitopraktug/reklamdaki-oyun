@@ -64,6 +64,9 @@ namespace RO
             Input.multiTouchEnabled = true;
             UI.Init();
             Sfx.Init(gameObject);
+            // bulut kaydı: menü kurulmadan önce çekilir ki ilerleme doğru görünsün
+            var cloud = gameObject.AddComponent<CloudSync>();
+            cloud.Pulled += () => { if (menu != null && menu.gameObject.activeSelf) RefreshMenu(); };
 
             Cam = Camera.main;
             if (Cam == null)
@@ -273,7 +276,8 @@ namespace RO
             SectionLabel("ARKADAŞLARLA");
             GameCard(Games.Find(g => g.id == "party"));
 
-            var foot = UI.Txt(menuContent, "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
+            bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
+            var foot = UI.Txt(menuContent, cloudOn ? "İlerlemen bu cihazda ve " + CloudSync.I.store.Name + " üzerinde saklanır." : "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
             UI.Size(foot, 60);
         }
 
