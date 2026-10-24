@@ -40,7 +40,7 @@ namespace RO.Run
     /// px: oyuncunun yol üzerindeki yeri, -1 sol kenar, +1 sağ kenar.
     public class RunSim
     {
-        public const float Speed = 8f;
+        public const float Speed = 9.5f;
         public readonly int level, start;
         public readonly float end;
         public readonly List<Item> items;

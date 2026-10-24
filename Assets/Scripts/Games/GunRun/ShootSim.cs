@@ -48,7 +48,7 @@ namespace RO.Shoot
     /// px: oyuncunun dünya x konumu (yol ±3). dist: koştuğu mesafe.
     public class ShootSim
     {
-        public const float Speed = 7f, BulletSpeed = 30f, StopGap = 16f, MaxX = 2.4f;
+        public const float Speed = 8f, BulletSpeed = 30f, StopGap = 16f, MaxX = 2.4f;
 
         public readonly int level;
         public readonly float end;
@@ -328,11 +328,11 @@ namespace RO.Shoot
                 Enemy(70, -1.5f, 18), Enemy(70, 1.5f, 18),
                 Gates(79, Stat.Rate, 2, Stat.Damage, 1),
                 Wave(88, 5, 9)),
-            () => Make(4, 116, 560, 1.8f,
+            () => Make(4, 116, 520, 1.8f,
                 Crate(10, 0, 5, 1),
                 Gates(18, Stat.Rate, -2, Stat.Damage, -2),
                 Wave(26, 5, 6),
-                Crate(34, -1.8f, 12, 3), Barrel(34, 1.8f, 25),
+                Crate(34, -1.8f, 9, 3), Barrel(34, 1.8f, 25),
                 Gates(43, Stat.Damage, 1, Stat.Range, 2),
                 Wave(51, 5, 9),
                 Gates(60, Stat.Rate, -3, Stat.Damage, -3),

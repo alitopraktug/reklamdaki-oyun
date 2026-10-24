@@ -272,7 +272,7 @@ namespace RO.Sort
         void StepPour()
         {
             if (pour == null) return;
-            pour.p += Time.deltaTime / 0.8f;
+            pour.p += Time.deltaTime / 0.6f;
             if (pour.p >= 0.3f && !pour.splashed)
             {
                 pour.splashed = true;

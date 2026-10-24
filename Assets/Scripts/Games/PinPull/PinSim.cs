@@ -250,7 +250,7 @@ namespace RO.Pin
             {
                 mood = Mood.Happy;
                 winT++;
-                if (winT > 40 && (still > 25 || winT > 200)) { done = true; won = true; Won?.Invoke(); }
+                if (winT > 24 && (still > 18 || winT > 140)) { done = true; won = true; Won?.Invoke(); }
                 return;
             }
             if (goldLeft + collected < need) { Lose("Altın yandı, yetmedi."); return; }

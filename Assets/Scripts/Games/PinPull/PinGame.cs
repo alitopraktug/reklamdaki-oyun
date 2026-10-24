@@ -231,7 +231,8 @@ namespace RO.Pin
             }
             acc += Mathf.Min(Time.deltaTime, 0.1f);
             int n = 0;
-            while (acc >= 1f / 60f && n < 3) { acc -= 1f / 60f; n++; sim.Tick(); }
+            // simülasyon 90 Hz: sıvılar ve altın gerçek zamandan %50 hızlı akar, bekleme kısalır
+            while (acc >= 1f / 90f && n < 4) { acc -= 1f / 90f; n++; sim.Tick(); }
             Render();
         }
 

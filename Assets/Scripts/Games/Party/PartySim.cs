@@ -44,7 +44,7 @@ namespace RO.Party
             scores = new int[n]; big = new string[n]; style = new ZStyle[n]; locked = new bool[n];
             rule = Rules[(int)g];
             All(Names[(int)g], ZStyle.None);
-            timer = 2.6f;
+            timer = 1.8f;
         }
 
         void All(string s, ZStyle st) { for (int i = 0; i < n; i++) { big[i] = s; style[i] = st; } }
@@ -56,10 +56,10 @@ namespace RO.Party
             if (timer > 0) return;
             switch (phase)
             {
-                case Phase.Intro: rule = ""; count = 3; phase = Phase.Count; All("3", ZStyle.None); bigColor = -1; timer = 0.65f; Sound?.Invoke("tick"); break;
+                case Phase.Intro: rule = ""; count = 3; phase = Phase.Count; All("3", ZStyle.None); bigColor = -1; timer = 0.5f; Sound?.Invoke("tick"); break;
                 case Phase.Count:
                     count--;
-                    if (count > 0) { All(count.ToString(), ZStyle.None); timer = 0.65f; Sound?.Invoke("tick"); }
+                    if (count > 0) { All(count.ToString(), ZStyle.None); timer = 0.5f; Sound?.Invoke("tick"); }
                     else Begin();
                     break;
                 case Phase.Wait: phase = Phase.Go; for (int i = 0; i < n; i++) { big[i] = locked[i] ? "Kilitli" : "BAS!"; style[i] = locked[i] ? ZStyle.Bad : ZStyle.Go; } Sound?.Invoke("go"); break;

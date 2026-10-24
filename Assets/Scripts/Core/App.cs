@@ -48,6 +48,9 @@ namespace RO
         public readonly List<GameDef> Games = new List<GameDef>();
 
         RectTransform menu, menuContent, hudRoot, resultRoot;
+        Fader fader;
+        GameObject levelIntro;
+        string lastHint = "";
         IMiniGame current;
         GameDef curDef;
         int curLevel;
@@ -84,7 +87,8 @@ namespace RO
             BuildCanvas();
             RegisterGames();
             BuildMenu();
-            ShowMenu();
+            ShowMenuNow();
+            Intro.Splash(Canvas.transform);
         }
 
         void RegisterGames()
@@ -180,6 +184,7 @@ namespace RO
             go.AddComponent<GraphicRaycaster>();
             Safe = UI.Node(go.transform, "Safe").Fill(0, 0, 1, 1);
             Safe.gameObject.AddComponent<SafeArea>();
+            fader = Fader.Create(go.transform);
             if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem");
@@ -425,7 +430,9 @@ namespace RO
             }
         }
 
-        public void ShowMenu()
+        public void ShowMenu() => fader.Run(ShowMenuNow);
+
+        void ShowMenuNow()
         {
             StopCurrent();
             SetBackground(Art.Hex("#4483F7"), Art.Hex("#1A2C86"));
@@ -435,7 +442,12 @@ namespace RO
 
         // ------------------------------------------------------------ oyun akışı
 
-        public void StartGame(GameDef d, int level)
+        /// Kısa bir geçişle oyunu başlatır; bölümlü oyunlarda başta bölüm kartı gösterilir (tekrar denemede gösterilmez).
+        public void StartGame(GameDef d, int level) => fader.Run(() => StartNow(d, level, true));
+
+        public void Restart() => fader.Run(() => StartNow(curDef, curLevel, false));
+
+        void StartNow(GameDef d, int level, bool intro)
         {
             StopCurrent();
             menu.gameObject.SetActive(false);
@@ -443,9 +455,9 @@ namespace RO
             curLevel = level;
             current = d.create();
             current.Begin(level);
+            if (intro && d.levels > 0)
+                levelIntro = Intro.Level(Canvas.transform, d.title, level, lastHint, Save.Stars(d.id, level));
         }
-
-        public void Restart() => StartGame(curDef, curLevel);
 
         void StopCurrent()
         {
@@ -453,6 +465,7 @@ namespace RO
             current = null;
             if (hudRoot) Destroy(hudRoot.gameObject);
             if (resultRoot) Destroy(resultRoot.gameObject);
+            if (levelIntro) Destroy(levelIntro);
             hudRoot = resultRoot = null;
             Fx.Clear();
             shake = 0;
@@ -461,6 +474,7 @@ namespace RO
 
         public Hud ShowHud(string title, string hint)
         {
+            lastHint = hint;
             if (hudRoot) Destroy(hudRoot.gameObject);
             hudRoot = UI.Node(Safe, "Hud").Fill(0, 0, 1, 1);
             var hud = new Hud { root = hudRoot };
@@ -540,7 +554,7 @@ namespace RO
             bool first = Save.Complete(id, level, stars);
             int r = (first ? reward : 10) + (stars - 1) * 5;
             Save.Coins += r;
-            StartCoroutine(Later(0.9f, () =>
+            StartCoroutine(Later(0.55f, () =>
             {
                 Sfx.Play("magic");
                 bool next = level + 1 < total;
@@ -553,7 +567,7 @@ namespace RO
         {
             Sfx.Play("hurt");
             Shake(0.8f);
-            StartCoroutine(Later(1.0f, () => ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart)));
+            StartCoroutine(Later(0.7f, () => ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart)));
         }
 
         IEnumerator Later(float s, Action a)
