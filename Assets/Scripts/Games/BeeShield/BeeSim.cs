@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RO.Bee
+{
+    public class BeeLevel
+    {
+        public Vector2[] hives;
+        public Vector2 hero;   // ayak noktası
+        public float ink;
+        public Rect[] plats = new Rect[0];
+        public float time = 7f;
+        public int beesPerHive = 11;
+    }
+
+    public enum BeeState { Draw, Defend, End }
+
+    /// Arı Kalkanı'nın kuralları ve fiziği. Mantıksal dünya 400×600, y aşağı doğru artar; zemin y=520.
+    public class BeeSim
+    {
+        public const float Ground = 520, HeroR = 26, BeeR = 7, LineHW = 4.5f, MaxSpeed = 190;
+
+        public class Bee { public Vector2 p, v; public float ph, f; }
+
+        public readonly int level;
+        public readonly BeeLevel L;
+        public readonly List<Vector2> pts = new List<Vector2>();
+        public readonly List<Bee> bees = new List<Bee>();
+        public readonly List<Rect> solids = new List<Rect>();
+        public float inkUsed, timer, t;
+        public int spawned;
+        public BeeState state = BeeState.Draw;
+        public Vector2 heroC;
+        readonly System.Random rnd;
+
+        public event Action<Vector2> LineHit;
+        public event Action Won, Started;
+        public event Action<string> Lost;
+
+        public BeeSim(int level, BeeLevel l, int seed)
+        {
+            this.level = level; L = l; rnd = new System.Random(seed);
+            timer = l.time;
+            heroC = new Vector2(l.hero.x, l.hero.y - HeroR);
+            solids.Add(new Rect(-200, Ground, 800, 400));
+            solids.AddRange(l.plats);
+        }
+
+        float R() => (float)rnd.NextDouble();
+        public float InkLeft => Mathf.Max(0, L.ink - inkUsed);
+
+        /// Çizime nokta ekler. Mürekkep biterse savunma kendiliğinden başlar.
+        public void AddPoint(Vector2 p)
+        {
+            if (state != BeeState.Draw) return;
+            if (Vector2.Distance(p, heroC) < HeroR + 10) return;
+            if (pts.Count > 0)
+            {
+                float d = Vector2.Distance(p, pts[pts.Count - 1]);
+                if (d < 5) return;
+                if (inkUsed + d > L.ink)
+                {
+                    // kalan mürekkep kadar uzat ve bitir
+                    var last = pts[pts.Count - 1];
+                    pts.Add(last + (p - last).normalized * (L.ink - inkUsed));
+                    inkUsed = L.ink;
+                    StartDefense();
+                    return;
+                }
+                inkUsed += d;
+            }
+            pts.Add(p);
+        }
+
+        public void StartDefense()
+        {
+            if (state != BeeState.Draw) return;
+            if (pts.Count < 2) { pts.Clear(); inkUsed = 0; return; }
+            state = BeeState.Defend;
+            Started?.Invoke();
+        }
+
+        void Spawn()
+        {
+            var hv = L.hives[spawned % L.hives.Length];
+            spawned++;
+            float a = R() * Mathf.PI * 2;
+            bees.Add(new Bee { p = hv + new Vector2(Mathf.Cos(a) * 6, 14), v = new Vector2(Mathf.Cos(a) * 60, 60 + R() * 40), ph = R() * Mathf.PI * 2, f = 3 + R() * 3 });
+        }
+
+        bool Collide(Bee b)
+        {
+            bool hitLine = false;
+            float rad = BeeR + LineHW;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector2 a = pts[i], c = pts[i + 1], e = c - a;
+                float l2 = Mathf.Max(e.sqrMagnitude, 1e-4f);
+                float u = Mathf.Clamp01(Vector2.Dot(b.p - a, e) / l2);
+                Vector2 q = a + e * u, d = b.p - q;
+                float dist = d.magnitude;
+                if (dist < rad)
+                {
+                    Vector2 n = dist > 1e-4f ? d / dist : Vector2.up * -1;
+                    b.p = q + n * rad;
+                    float vn = Vector2.Dot(b.v, n);
+                    if (vn < 0) { b.v -= 1.6f * vn * n; hitLine = true; }
+                }
+            }
+            foreach (var r in solids)
+            {
+                float qx = Mathf.Clamp(b.p.x, r.xMin, r.xMax), qy = Mathf.Clamp(b.p.y, r.yMin, r.yMax);
+                Vector2 d = b.p - new Vector2(qx, qy);
+                float dist = d.magnitude;
+                if (dist < BeeR)
+                {
+                    if (dist < 1e-4f) { b.p.y = r.yMin - BeeR; b.v.y = -Mathf.Abs(b.v.y); }
+                    else
+                    {
+                        Vector2 n = d / dist;
+                        b.p = new Vector2(qx, qy) + n * BeeR;
+                        float vn = Vector2.Dot(b.v, n);
+                        if (vn < 0) b.v -= 1.6f * vn * n;
+                    }
+                }
+            }
+            b.p.x = Mathf.Clamp(b.p.x, BeeR, 400 - BeeR);
+            b.p.y = Mathf.Clamp(b.p.y, BeeR, 600 - BeeR);
+            return hitLine;
+        }
+
+        public void Step(float dt)
+        {
+            t += dt;
+            if (state == BeeState.End)
+            {
+                // kazanınca arılar yukarı kaçar
+                foreach (var b in bees) { b.v += new Vector2(0, -400) * dt; b.p += b.v * dt; }
+                return;
+            }
+            if (state != BeeState.Defend) return;
+            timer -= dt;
+            int want = Mathf.Min(L.hives.Length * L.beesPerHive, Mathf.FloorToInt((L.time - timer) * 18));
+            while (spawned < want) Spawn();
+            const int steps = 4;
+            float h = dt / steps;
+            for (int s = 0; s < steps; s++)
+            foreach (var b in bees)
+            {
+                Vector2 d = heroC - b.p;
+                float len = Mathf.Max(d.magnitude, 1);
+                b.v += (d / len * 520 + new Vector2(Mathf.Cos(t * b.f + b.ph), Mathf.Sin(t * b.f * 1.3f + b.ph)) * 380) * h;
+                float sp = b.v.magnitude;
+                if (sp > MaxSpeed) b.v *= MaxSpeed / sp;
+                b.p += b.v * h;
+                if (Collide(b) && s == 0) LineHit?.Invoke(b.p);
+                if (Vector2.Distance(b.p, heroC) < BeeR + HeroR * 0.8f)
+                {
+                    state = BeeState.End;
+                    Lost?.Invoke("Arılar kahramanı soktu. Kalkanı kapalı bir kubbe gibi çiz.");
+                    return;
+                }
+            }
+            if (timer <= 0)
+            {
+                state = BeeState.End;
+                foreach (var b in bees) b.v = new Vector2(b.v.x * 0.3f, -120 - R() * 120);
+                Won?.Invoke();
+            }
+        }
+
+        public int Stars => inkUsed <= L.ink * 0.5f ? 3 : inkUsed <= L.ink * 0.75f ? 2 : 1;
+    }
+
+    public static class BeeLevels
+    {
+        static Vector2 V(float x, float y) => new Vector2(x, y);
+        const float G = BeeSim.Ground;
+
+        public static readonly BeeLevel[] All =
+        {
+            new BeeLevel { hives = new[] { V(90, 120) }, hero = V(220, G), ink = 560 },
+            new BeeLevel { hives = new[] { V(320, 120) }, hero = V(130, 380), ink = 480, plats = new[] { new Rect(50, 380, 170, 28) } },
+            new BeeLevel { hives = new[] { V(70, 120), V(330, 120) }, hero = V(200, G), ink = 620 },
+            new BeeLevel { hives = new[] { V(350, 280) }, hero = V(140, G), ink = 430, plats = new[] { new Rect(300, 300, 100, 24) } },
+            new BeeLevel { hives = new[] { V(60, 110), V(200, 90), V(340, 110) }, hero = V(200, 330), ink = 700, plats = new[] { new Rect(135, 330, 130, 28) } },
+            new BeeLevel { hives = new[] { V(200, 90) }, hero = V(200, G), ink = 380, time = 8, beesPerHive = 16 },
+            new BeeLevel { hives = new[] { V(40, 380), V(360, 380) }, hero = V(200, G), ink = 520, plats = new[] { new Rect(0, 400, 80, 24), new Rect(320, 400, 80, 24) } },
+            new BeeLevel { hives = new[] { V(70, 470), V(330, 470), V(200, 80) }, hero = V(200, 300), ink = 620, plats = new[] { new Rect(140, 300, 120, 26), new Rect(30, 490, 80, 30), new Rect(290, 490, 80, 30) }, time = 8 },
+            // 9-20: arılar her yönden, mürekkep daralıyor, süre ve arı sayısı artıyor
+            new BeeLevel { hives = new[] { V(100, 100), V(300, 100) }, hero = V(100, G), ink = 520 },
+            new BeeLevel { hives = new[] { V(200, 300) }, hero = V(200, G), ink = 450, beesPerHive = 14 },
+            new BeeLevel { hives = new[] { V(60, 250), V(340, 250) }, hero = V(200, 380), ink = 600, plats = new[] { new Rect(135, 380, 130, 26) } },
+            new BeeLevel { hives = new[] { V(330, 440) }, hero = V(100, G), ink = 420, beesPerHive = 16 },
+            new BeeLevel { hives = new[] { V(80, 90), V(320, 90), V(200, 60) }, hero = V(200, G), ink = 520, time = 8, beesPerHive = 13 },
+            new BeeLevel { hives = new[] { V(250, 150), V(350, 420) }, hero = V(90, 300), ink = 560, plats = new[] { new Rect(25, 300, 130, 26) } },
+            new BeeLevel { hives = new[] { V(40, 450), V(360, 450) }, hero = V(200, G), ink = 420, beesPerHive = 14 },
+            new BeeLevel { hives = new[] { V(60, 480), V(340, 480), V(200, 80) }, hero = V(200, 250), ink = 650, time = 8, plats = new[] { new Rect(135, 250, 130, 24) } },
+            new BeeLevel { hives = new[] { V(200, 200) }, hero = V(200, G), ink = 340, time = 8, beesPerHive = 18 },
+            new BeeLevel { hives = new[] { V(60, 120), V(340, 120), V(60, 420), V(340, 420) }, hero = V(200, G), ink = 600, beesPerHive = 9 },
+            new BeeLevel { hives = new[] { V(60, 100), V(80, 470) }, hero = V(310, 340), ink = 520, time = 9, plats = new[] { new Rect(245, 340, 135, 26) } },
+            new BeeLevel { hives = new[] { V(60, 100), V(200, 70), V(340, 100), V(200, 420) }, hero = V(200, G), ink = 560, time = 9, beesPerHive = 12 },
+        };
+
+        public static int Count => All.Length;
+    }
+}

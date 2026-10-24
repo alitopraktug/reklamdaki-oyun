@@ -1,0 +1,610 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace RO
+{
+    public interface IMiniGame
+    {
+        void Begin(int level);
+        void Stop();
+    }
+
+    public class GameDef
+    {
+        public string id, title, desc, icon;
+        public int levels;
+        public bool ready;
+        public Func<IMiniGame> create;
+    }
+
+    /// Oyun üst bilgisi: başlık, ipucu ve altın sayacı.
+    public class Hud
+    {
+        public RectTransform root, counterBox;
+        public Text counter;
+        public RectTransform barFill;
+
+        public void SetCounter(string text, float frac)
+        {
+            counter.text = text;
+            barFill.anchorMax = new Vector2(Mathf.Clamp01(frac), 1);
+        }
+    }
+
+    /// Uygulamanın tek giriş noktası: kamera, arayüz, menü, sonuç ekranı ve oyunlar arası geçiş.
+    public class App : MonoBehaviour
+    {
+        public static App I;
+        public Camera Cam;
+        public Canvas Canvas;
+        public RectTransform Safe;
+        public Transform World;
+        public Fx Fx;
+        public readonly List<GameDef> Games = new List<GameDef>();
+
+        RectTransform menu, menuContent, hudRoot, resultRoot;
+        IMiniGame current;
+        GameDef curDef;
+        int curLevel;
+        float shake;
+        SpriteRenderer bg;
+
+        void Awake()
+        {
+            I = this;
+            Application.targetFrameRate = 60;
+            Input.multiTouchEnabled = true;
+            UI.Init();
+            Sfx.Init(gameObject);
+
+            Cam = Camera.main;
+            if (Cam == null)
+            {
+                var go = new GameObject("Main Camera") { tag = "MainCamera" };
+                Cam = go.AddComponent<Camera>();
+                go.AddComponent<AudioListener>();
+            }
+            Cam.orthographic = true;
+            Cam.orthographicSize = 10;
+            Cam.transform.position = new Vector3(0, 0, -10);
+            Cam.clearFlags = CameraClearFlags.SolidColor;
+            Cam.backgroundColor = Art.Hex("#1A2C86");
+
+            World = new GameObject("World").transform;
+            Fx = new GameObject("Fx").AddComponent<Fx>();
+            bg = new GameObject("Background").AddComponent<SpriteRenderer>();
+            bg.sortingOrder = -1000;
+            SetBackground(Art.Hex("#4483F7"), Art.Hex("#1A2C86"));
+
+            BuildCanvas();
+            RegisterGames();
+            BuildMenu();
+            ShowMenu();
+        }
+
+        void RegisterGames()
+        {
+            Games.Add(new GameDef { id = "pin", title = "Pim Çek", desc = "Pimleri doğru sırayla çek. Altın kahramana, lav uzağa.", icon = "Characters/character_beige_front", levels = Pin.PinLevels.All.Length, ready = true, create = () => new GameObject("PinGame").AddComponent<Pin.PinGame>() });
+            Games.Add(new GameDef { id = "run", title = "Ordu Koşusu", desc = "Kapılardan geç, ordunu büyüt, sondaki devi yen.", icon = "Characters/character_yellow_climb_a", levels = Run.RunLevels.Count, ready = true, create = () => new GameObject("RunGame").AddComponent<Run.RunGame>() });
+            Games.Add(new GameDef { id = "shoot", title = "Silahşör", desc = "Koş, ateş et, kapılarla güçlen. Sandıkları kır, yeni silah kap.", icon = "gun", levels = Shoot.ShootLevels.Count, ready = true, create = () => new GameObject("ShootGame").AddComponent<Shoot.ShootGame>() });
+            Games.Add(new GameDef { id = "sort", title = "Renkli Su", desc = "Suları dök, her tüpte tek renk kalsın.", icon = "Tiles/gem_blue", levels = Sort.SortSim.Count, ready = true, create = () => new GameObject("SortGame").AddComponent<Sort.SortGame>() });
+            Games.Add(new GameDef { id = "bee", title = "Arı Kalkanı", desc = "Bir çizgi çiz, kahramanı arılardan koru.", icon = "Enemies/bee_a", levels = Bee.BeeLevels.Count, ready = true, create = () => new GameObject("BeeGame").AddComponent<Bee.BeeGame>() });
+            Games.Add(new GameDef { id = "town", title = "Kasabanı Kur", desc = "Altınlarınla blok blok kasabanı inşa et. Görevleri bitir, yeni sakinler gelsin.", icon = "Tiles/bricks_brown", levels = 0, ready = true, create = () => new GameObject("TownGame").AddComponent<Town.TownGame>() });
+            Games.Add(new GameDef { id = "party", title = "Parti Modu", desc = "Aynı telefonda 2–4 kişi: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı.", icon = "Tiles/hud_player_pink", levels = 0, ready = true, create = () => new GameObject("PartyGame").AddComponent<Party.PartyGame>() });
+        }
+
+        public void SetBackground(Color top, Color bottom)
+        {
+            bg.sprite = Art.Gradient(ColorUtility.ToHtmlStringRGB(top) + ColorUtility.ToHtmlStringRGB(bottom), top, bottom);
+        }
+
+        void LateUpdate()
+        {
+            float h = Cam.orthographicSize * 2, w = h * Cam.aspect;
+            if (bg.sprite != null)
+            {
+                var sz = bg.sprite.bounds.size;
+                bg.transform.localScale = new Vector3(w / sz.x * 1.1f, h / sz.y * 1.1f, 1);
+            }
+            shake = Mathf.Max(0, shake - Time.deltaTime * 2.5f);
+            Vector2 o = shake > 0 ? UnityEngine.Random.insideUnitCircle * shake * 0.35f : Vector2.zero;
+            if (CustomCamera)
+            {
+                Cam.transform.rotation = CamRot;
+                Cam.transform.position = CamPos + Cam.transform.right * o.x + Cam.transform.up * o.y;
+            }
+            else
+            {
+                Cam.transform.rotation = Quaternion.identity;
+                Cam.transform.position = new Vector3(o.x, o.y, -10);
+            }
+            if (Input.GetKeyDown(KeyCode.Escape) && current != null) ShowMenu();
+        }
+
+        public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+
+        // 3D oyunlar (Ordu Koşusu) kamerayı kendisi yönetir; çıkışta 2D'ye döner.
+        [NonSerialized] public bool CustomCamera;
+        [NonSerialized] public Vector3 CamPos;
+        [NonSerialized] public Quaternion CamRot = Quaternion.identity;
+
+        public void UsePerspective(float fov, Color sky)
+        {
+            CustomCamera = true;
+            Cam.orthographic = false;
+            Cam.fieldOfView = fov;
+            Cam.nearClipPlane = 0.1f;
+            Cam.farClipPlane = 400f;
+            Cam.backgroundColor = sky;
+            Cam.transparencySortMode = TransparencySortMode.Perspective;
+            bg.enabled = false;
+        }
+
+        void ResetCamera()
+        {
+            CustomCamera = false;
+            Cam.orthographic = true;
+            Cam.orthographicSize = 10;
+            Cam.nearClipPlane = 0.3f;
+            Cam.farClipPlane = 1000f;
+            Cam.backgroundColor = Art.Hex("#1A2C86");
+            Cam.transparencySortMode = TransparencySortMode.Default;
+            bg.enabled = true;
+        }
+
+        public bool PointerOverUI()
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            if (Input.touchCount > 0) return es.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
+            return es.IsPointerOverGameObject();
+        }
+
+        // ------------------------------------------------------------ canvas
+
+        void BuildCanvas()
+        {
+            var go = new GameObject("Canvas", typeof(RectTransform));
+            Canvas = go.AddComponent<Canvas>();
+            Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            Canvas.sortingOrder = 10;
+            var cs = go.AddComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1080, 1920);
+            cs.matchWidthOrHeight = 0f;
+            go.AddComponent<GraphicRaycaster>();
+            Safe = UI.Node(go.transform, "Safe").Fill(0, 0, 1, 1);
+            Safe.gameObject.AddComponent<SafeArea>();
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+                es.AddComponent<StandaloneInputModule>();
+            }
+        }
+
+        // ------------------------------------------------------------ menu
+
+        void BuildMenu()
+        {
+            menu = UI.Node(Safe, "Menu").Fill(0, 0, 1, 1);
+
+            // süs: arkada süzülen altınlar ve yıldızlar
+            var deco = UI.Node(menu, "Deco").Fill(0, 0, 1, 1);
+            var rnd = new System.Random(7);
+            string[] decoSprites = { "Tiles/coin_gold", "Tiles/star", "Tiles/gem_yellow", "Tiles/coin_gold", "Tiles/gem_blue", "Tiles/star", "Tiles/coin_gold" };
+            for (int i = 0; i < decoSprites.Length; i++)
+            {
+                var im = UI.Img(deco, Art.Load(decoSprites[i]), new Color(1, 1, 1, 0.16f), "deco");
+                float s = 120 + (float)rnd.NextDouble() * 110;
+                im.rectTransform.At((float)rnd.NextDouble(), 0.08f + (float)i / decoSprites.Length * 0.9f, .5f, .5f, 0, 0, s, s);
+                var f = im.gameObject.AddComponent<Floaty>();
+                f.amp = 18; f.speed = 0.6f + (float)rnd.NextDouble() * 0.6f; f.spin = 14; f.phase = i;
+            }
+
+            var scroll = UI.Node(menu, "Scroll").Fill(0, 0, 1, 1);
+            var sr = scroll.gameObject.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.scrollSensitivity = 40;
+            var vp = UI.Node(scroll, "Viewport").Fill(0, 0, 1, 1);
+            vp.gameObject.AddComponent<RectMask2D>();
+            vp.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+            menuContent = UI.Node(vp, "Content");
+            menuContent.anchorMin = new Vector2(0, 1);
+            menuContent.anchorMax = new Vector2(1, 1);
+            menuContent.pivot = new Vector2(0.5f, 1);
+            menuContent.anchoredPosition = Vector2.zero;
+            menuContent.sizeDelta = Vector2.zero;
+            var vl = menuContent.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.padding = new RectOffset(48, 48, 36, 90);
+            vl.spacing = 34;
+            vl.childControlWidth = vl.childControlHeight = true;
+            vl.childForceExpandWidth = true;
+            vl.childForceExpandHeight = false;
+            menuContent.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            sr.viewport = vp;
+            sr.content = menuContent;
+        }
+
+        void RefreshMenu()
+        {
+            UI.Clear(menuContent);
+
+            // üst satır: sürüm etiketi ve altın
+            var top = UI.Node(menuContent, "Top");
+            UI.Size(top, 96);
+            var eyebrow = UI.Txt(top, "PROTOTİP · UNITY", 32, UI.Soft, TextAnchor.MiddleLeft, false);
+            eyebrow.rectTransform.Fill(0, 0, 0.6f, 1);
+            var pill = UI.Img(top, Art.RoundRect("pill", 128, 96, 48, Art.Hex("#10267A"), Art.Hex("#0B1D63"), Art.Hex("#081650"), 4), Color.white, "coins");
+            pill.rectTransform.At(1, .5f, 1, .5f, 0, 0, 260, 92);
+            var coin = UI.Img(pill.transform, Art.Tile("hud_coin"), Color.white);
+            coin.rectTransform.At(0, .5f, 0, .5f, 10, 0, 76, 76);
+            var ct = UI.Txt(pill.transform, Save.Coins.ToString(), 48, Color.white, TextAnchor.MiddleRight);
+            ct.rectTransform.Fill(0, 0, 1, 1, 90, 4, 28, 0);
+
+            // logo
+            var logo = UI.Node(menuContent, "Logo");
+            UI.Size(logo, 330);
+            var l1 = UI.Stroke(UI.Drop(UI.Txt(logo, "REKLAMDAKİ", 132, Color.white, TextAnchor.UpperLeft), Art.Hex("#0B1D63"), 12), Art.Hex("#0B1D63"), 5);
+            l1.rectTransform.Fill(0, 0.45f, 1, 1);
+            var l2 = UI.Stroke(UI.Drop(UI.Txt(logo, "OYUN", 176, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#7A4A00"), 12), Art.Hex("#7A4A00"), 5);
+            l2.rectTransform.Fill(0, 0, 1, 0.62f);
+            var star = UI.Img(logo, Art.Tile("star"), Color.white);
+            star.rectTransform.At(1, 0, 1, 0, -20, 10, 200, 200);
+            var fl = star.gameObject.AddComponent<Floaty>(); fl.spin = 12;
+
+            var sub = UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 40, UI.Soft, TextAnchor.UpperLeft, false);
+            UI.Size(sub, 110);
+
+            SectionLabel("KASABAN");
+            TownCard(Games.Find(g => g.id == "town"));
+            SectionLabel("TEK KİŞİLİK");
+            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
+            SectionLabel("ARKADAŞLARLA");
+            GameCard(Games.Find(g => g.id == "party"));
+
+            var foot = UI.Txt(menuContent, "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
+            UI.Size(foot, 60);
+        }
+
+        void SectionLabel(string s)
+        {
+            var t = UI.Drop(UI.Txt(menuContent, s, 50, Color.white, TextAnchor.LowerLeft), Art.Hex("#0B1D63"), 6);
+            UI.Size(t, 80);
+        }
+
+        void GameCard(GameDef d)
+        {
+            bool party = d.id == "party";
+            int rows = d.ready && !party ? Mathf.CeilToInt(d.levels / 7f) : 0;
+            float h = party ? 270 + 130 + 3 * 150 : d.ready ? 270 + rows * 136 : 250;
+            var card = d.ready
+                ? UI.Panel(menuContent, "card_" + d.id, Art.Hex("#3F82FF"), Art.Hex("#2552D8"), Art.Hex("#0B1D63"))
+                : UI.Panel(menuContent, "card_" + d.id, Art.Hex("#E9EEFA"), Art.Hex("#C9D2E8"), Art.Hex("#55607F"));
+            UI.Size(card.transform.parent, h);
+
+            var iconBg = UI.Img(card.transform, Art.RoundRect("iconbg", 128, 128, 40, Art.Hex("#FFFFFF"), Art.Hex("#DCE6FF"), Art.Hex("#0B1D63"), 5), Color.white, "iconbg");
+            iconBg.rectTransform.At(0, 1, 0, 1, 34, -34, 176, 176);
+            var icon = UI.Img(iconBg.transform, d.icon == "gun" ? Art.Gun(1) : Art.Load(d.icon), d.ready ? Color.white : new Color(1, 1, 1, .6f));
+            if (d.icon == "gun") icon.rectTransform.localRotation = Quaternion.Euler(0, 0, 20);
+            icon.rectTransform.Fill(0, 0, 1, 1, 14, 14, 14, 14);
+
+            var title = UI.Drop(UI.Txt(card.transform, d.title, 64, d.ready ? Color.white : Art.Hex("#4A4F66"), TextAnchor.UpperLeft), new Color(0, 0, 0, d.ready ? .25f : 0), 4);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 30, 38);
+            var desc = UI.Txt(card.transform, d.desc, 34, d.ready ? UI.Soft : Art.Hex("#5C6178"), TextAnchor.UpperLeft, false);
+            desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 34, 114);
+
+            if (party) { PartyControls(card.transform, d); return; }
+
+            if (!d.ready)
+            {
+                var tag = UI.Img(card.transform, Art.Ui("Yellow", "button_rectangle_depth_flat"), Color.white, "tag");
+                tag.rectTransform.At(1, 0, 1, 0, -30, 30, 240, 74);
+                var tt = UI.Txt(tag.transform, "YAKINDA", 32, UI.Ink);
+                tt.rectTransform.Fill(0, 0, 1, 1, 0, 10, 0, 0);
+                desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 290, 114);
+                return;
+            }
+
+            int done = Save.Progress(d.id);
+            int next = Mathf.Min(done, d.levels - 1);
+
+            // ana eylem: kaldığın yerden devam
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 300, 38);
+            desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 300, 114);
+            var play = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), done >= d.levels ? "Tekrar" : "Bölüm " + (next + 1), 40, UI.Ink, () => StartGame(d, next));
+            play.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -120, 260, 100);
+            play.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 10, 18, 64, 4);
+            var arrow = UI.Img(play.transform, Art.Ui("Extra", "icon_play_dark"), Color.white);
+            arrow.rectTransform.At(1, .5f, 1, .5f, -18, 6, 46, 46);
+            play.gameObject.AddComponent<Breathe>();
+            int stars = Save.TotalStars(d.id, d.levels);
+            var starIcon = UI.Img(card.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
+            starIcon.rectTransform.At(1, 1, 1, 1, -200, -232, 44, 44);
+            var st = UI.Txt(card.transform, stars + " / " + d.levels * 3, 34, UI.Sun, TextAnchor.MiddleLeft);
+            st.rectTransform.At(1, 1, 0, 1, -194, -230, 170, 48);
+
+            var grid = UI.Node(card.transform, "Levels").Fill(0, 0, 1, 0, 34, 36, 30, -rows * 136);
+            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(118, 118);
+            gl.spacing = new Vector2(16, 18);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gl.constraintCount = 7;
+            for (int i = 0; i < d.levels; i++)
+            {
+                int lv = i;
+                bool isDone = i < done, locked = i > done;
+                var spr = Art.Ui(locked ? "Grey" : isDone ? "Green" : "Yellow", "button_round_depth_gradient");
+                var b = UI.Btn(grid, spr, (i + 1).ToString(), 48, locked ? new Color(0, 0, 0, .3f) : UI.Ink, () => StartGame(d, lv));
+                b.interactable = !locked;
+                b.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 6, 30, 6, 0);
+                if (isDone)
+                {
+                    int s = Save.Stars(d.id, i);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var si = UI.Img(b.transform, Art.Ui("Yellow", k < s ? "star" : "star_outline"), k < s ? Color.white : new Color(0.1f, 0.25f, 0.1f, 0.5f), "s");
+                        si.rectTransform.At(.5f, 0, .5f, 0, (k - 1) * 30, 24, 30, 30);
+                    }
+                }
+            }
+        }
+
+        /// Kasaba kartı: altın, yıldız ve bekleyen görev sayısıyla tek bir büyük "Kasabaya git" butonu.
+        void TownCard(GameDef d)
+        {
+            var card = UI.Panel(menuContent, "card_town", Art.Hex("#4CC46A"), Art.Hex("#2E9A4C"), Art.Hex("#0E4A22"));
+            UI.Size(card.transform.parent, 330);
+            var iconBg = UI.Img(card.transform, Art.RoundRect("iconbg", 128, 128, 40, Art.Hex("#FFFFFF"), Art.Hex("#DCE6FF"), Art.Hex("#0E4A22"), 5), Color.white, "iconbg");
+            iconBg.rectTransform.At(0, 1, 0, 1, 34, -34, 176, 176);
+            var icon = UI.Img(iconBg.transform, Art.Load(d.icon), Color.white);
+            icon.rectTransform.Fill(0, 0, 1, 1, 20, 20, 20, 20);
+            var title = UI.Drop(UI.Txt(card.transform, d.title, 64, Color.white, TextAnchor.UpperLeft), new Color(0, 0, 0, .25f), 4);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 30, 38);
+            var desc = UI.Txt(card.transform, d.desc, 34, Art.Hex("#E6FFE9"), TextAnchor.UpperLeft, false);
+            desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 34, 114);
+
+            int stars = 0;
+            foreach (var g in new[] { "pin", "run", "shoot", "sort", "bee" }) stars += Save.TotalStars(g, 20);
+            var t = new Town.TownSim(Save.Coins, stars, PlayerPrefs.GetString("town", ""));
+            var info = UI.Txt(card.transform, Save.Coins + " altın · " + stars + " yıldız · " + t.Residents + " sakin", 34, Color.white, TextAnchor.MiddleLeft, false);
+            info.rectTransform.Fill(0, 0, 1, 0, 40, 34, 330, -90);
+            var go = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Kasabaya git", 40, UI.Ink, () => StartGame(d, 0));
+            go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 290, 100);
+            go.gameObject.AddComponent<Breathe>();
+            if (t.Claimable > 0)
+            {
+                var badge = UI.Img(go.transform, Art.RoundRect("badge", 64, 64, 32, UI.Red, Art.Hex("#C8302A"), Color.white, 4), Color.white, "badge");
+                badge.rectTransform.At(0, 1, .5f, .5f, 10, -8, 60, 60);
+                var bt = UI.Txt(badge.transform, t.Claimable.ToString(), 32, Color.white);
+                bt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
+            }
+        }
+
+        /// Parti kartı: oyuncu sayısı seçimi (2/3/4) ve üç oyun.
+        void PartyControls(Transform card, GameDef d)
+        {
+            int players = Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4);
+            var seg = UI.Node(card, "Players").Fill(0, 1, 1, 1, 34, -380, 30, 260);
+            var hl = seg.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 16;
+            hl.childControlWidth = hl.childControlHeight = true;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            for (int p = 2; p <= 4; p++)
+            {
+                int pp = p;
+                bool on = p == players;
+                UI.Btn(seg, Art.Ui(on ? "Yellow" : "Grey", "button_rectangle_depth_gradient"), p + " kişi", 46, UI.Ink,
+                    () => { PlayerPrefs.SetInt("partyN", pp); PlayerPrefs.Save(); RefreshMenu(); });
+            }
+
+            var list = UI.Node(card, "Games").Fill(0, 0, 1, 0, 34, 40, 30, -450);
+            var vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.spacing = 18;
+            vl.childControlWidth = vl.childControlHeight = true;
+            vl.childForceExpandWidth = vl.childForceExpandHeight = true;
+            string[] sub = { "Yeşil yanınca ilk basan kazanır.", "En hızlı tıklayan çizgiyi ilk geçer.", "Yazı ile renk aynıysa bas, değilse sakın." };
+            for (int g = 0; g < 3; g++)
+            {
+                int gg = g;
+                var b = UI.Btn(list, Art.RoundRect("partyrow", 160, 120, 40, Art.Hex("#16307F"), Art.Hex("#0F2468"), Art.Hex("#0B1D63"), 5), null, 0, Color.white,
+                    () => StartGame(d, gg * 10 + Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4)), false);
+                var nm = UI.Txt(b.transform, Party.PartySim.Names[g], 48, Color.white, TextAnchor.UpperLeft);
+                nm.rectTransform.Fill(0, 0, 1, 1, 36, 50, 220, 18);
+                var ds = UI.Txt(b.transform, sub[g], 30, UI.Soft, TextAnchor.LowerLeft, false);
+                ds.rectTransform.Fill(0, 0, 1, 1, 36, 22, 220, 70);
+                var play = UI.Img(b.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "play");
+                play.rectTransform.At(1, .5f, 1, .5f, -24, 4, 180, 90);
+                var pt = UI.Txt(play.transform, "Oyna", 42, UI.Ink);
+                pt.rectTransform.Fill(0, 0, 1, 1, 0, 14, 0, 0);
+            }
+        }
+
+        public void ShowMenu()
+        {
+            StopCurrent();
+            SetBackground(Art.Hex("#4483F7"), Art.Hex("#1A2C86"));
+            RefreshMenu();
+            menu.gameObject.SetActive(true);
+        }
+
+        // ------------------------------------------------------------ oyun akışı
+
+        public void StartGame(GameDef d, int level)
+        {
+            StopCurrent();
+            menu.gameObject.SetActive(false);
+            curDef = d;
+            curLevel = level;
+            current = d.create();
+            current.Begin(level);
+        }
+
+        public void Restart() => StartGame(curDef, curLevel);
+
+        void StopCurrent()
+        {
+            if (current != null) current.Stop();
+            current = null;
+            if (hudRoot) Destroy(hudRoot.gameObject);
+            if (resultRoot) Destroy(resultRoot.gameObject);
+            hudRoot = resultRoot = null;
+            Fx.Clear();
+            shake = 0;
+            ResetCamera();
+        }
+
+        public Hud ShowHud(string title, string hint)
+        {
+            if (hudRoot) Destroy(hudRoot.gameObject);
+            hudRoot = UI.Node(Safe, "Hud").Fill(0, 0, 1, 1);
+            var hud = new Hud { root = hudRoot };
+
+            // üstte koyu degrade şerit: yazılar oyun sahnesinin üstünde de okunur kalsın
+            var band = UI.Img(hudRoot, Art.Gradient("hudband", new Color(0.04f, 0.09f, 0.32f, 0.85f), new Color(0.04f, 0.09f, 0.32f, 0f)), Color.white, "band");
+            band.type = Image.Type.Simple;
+            band.preserveAspect = false;
+            band.rectTransform.Fill(0, 1, 1, 1, 0, -330, 0, -60);
+
+            var back = UI.Btn(hudRoot, Art.Ui("Blue", "button_square_depth_gradient"), null, 0, Color.white, ShowMenu);
+            back.GetComponent<RectTransform>().At(0, 1, 0, 1, 30, -24, 132, 132);
+            var arrow = UI.Img(back.transform, Art.Ui("Yellow", "arrow_basic_w"), Color.white);
+            arrow.rectTransform.Fill(0, 0, 1, 1, 34, 40, 34, 26);
+
+            var again = UI.Btn(hudRoot, Art.Ui("Blue", "button_square_depth_gradient"), null, 0, Color.white, Restart);
+            again.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -24, 132, 132);
+            var rep = UI.Img(again.transform, Art.Ui("Extra", "icon_repeat_light"), Color.white);
+            rep.rectTransform.Fill(0, 0, 1, 1, 30, 38, 30, 22);
+
+            var t = UI.Drop(UI.Txt(hudRoot, title, 54, Color.white), Art.Hex("#0B1D63"), 5);
+            t.rectTransform.Fill(0, 1, 1, 1, 180, -98, 180, 26);
+            var h = UI.Txt(hudRoot, hint, 32, UI.Soft, TextAnchor.UpperCenter, false);
+            h.rectTransform.Fill(0, 1, 1, 1, 180, -176, 180, 100);
+
+            var box = UI.Img(hudRoot, Art.RoundRect("hudpill", 128, 96, 48, Art.Hex("#10267A"), Art.Hex("#0B1D63"), Art.Hex("#081650"), 4), Color.white, "counter");
+            box.rectTransform.At(.5f, 1, .5f, 1, 0, -190, 780, 100);
+            var ic = UI.Img(box.transform, Art.Tile("hud_coin"), Color.white);
+            ic.rectTransform.At(0, .5f, 0, .5f, 10, 0, 82, 82);
+            hud.counter = UI.Txt(box.transform, "0 / 0", 42, UI.Sun, TextAnchor.MiddleLeft);
+            hud.counter.horizontalOverflow = HorizontalWrapMode.Overflow;
+            hud.counter.rectTransform.Fill(0, 0, 0.64f, 1, 100, 0, 0, 0);
+            var barBg = UI.Img(box.transform, Art.RoundRect("barbg", 64, 32, 16, Art.Hex("#06123F"), Art.Hex("#06123F"), Color.clear, 0), Color.white, "bar");
+            barBg.rectTransform.Fill(0.66f, .5f, 1, .5f, 0, -16, 30, -16);
+            var fillHost = UI.Node(barBg.transform, "fillhost").Fill(0, 0, 1, 1, 4, 4, 4, 4);
+            var fill = UI.Img(fillHost, Art.RoundRect("barfill", 64, 32, 12, Art.Hex("#FFE27A"), Art.Hex("#F0A800"), Color.clear, 0), Color.white, "fill");
+            hud.barFill = fill.rectTransform.Fill(0, 0, 0, 1);
+            hud.counterBox = box.rectTransform;
+            return hud;
+        }
+
+        /// Ekranın ortasında, hafifçe nefes alan bir yönerge rozeti (ilk dokunuşta oyun gizler).
+        public RectTransform ShowTip(Hud hud, string text)
+        {
+            var host = UI.Img(hud.root, Art.RoundRect("tip", 128, 96, 48, Art.Hex("#14246E"), Art.Hex("#0B1A55"), Color.white, 5), new Color(1, 1, 1, .92f), "tip");
+            var rt = host.rectTransform.At(.5f, .5f, .5f, .5f, 0, 0, 640, 130);
+            var tt = UI.Txt(rt, text, 54, Color.white);
+            tt.rectTransform.Fill(0, 0, 1, 1);
+            rt.gameObject.AddComponent<Breathe>();
+            return rt;
+        }
+
+        /// HUD'un altında kalan, oyunun çizilebileceği dünya alanı.
+        public Rect GameArea(float bottomUi = 0)
+        {
+            Canvas.ForceUpdateCanvases();
+            float topPx = Screen.safeArea.yMax;
+            if (hudRoot != null)
+            {
+                var box = hudRoot.Find("counter") as RectTransform;
+                if (box != null)
+                {
+                    var c = new Vector3[4];
+                    box.GetWorldCorners(c);
+                    topPx = c[0].y - Screen.height * 0.012f;
+                }
+            }
+            float bottomPx = Screen.safeArea.yMin + Screen.height * 0.015f + bottomUi * Canvas.scaleFactor;
+            var a = Cam.ScreenToWorldPoint(new Vector3(0, bottomPx, 0));
+            var b = Cam.ScreenToWorldPoint(new Vector3(Screen.width, topPx, 0));
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+
+        public void Win(string id, int level, int total, string title, string text, int reward, int stars = 3)
+        {
+            stars = Mathf.Clamp(stars, 1, 3);
+            bool first = Save.Complete(id, level, stars);
+            int r = (first ? reward : 10) + (stars - 1) * 5;
+            Save.Coins += r;
+            StartCoroutine(Later(0.9f, () =>
+            {
+                Sfx.Play("magic");
+                bool next = level + 1 < total;
+                if (!next) { title = "Hepsi bitti!"; text = "Bu oyunun " + total + " bölümünü de bitirdin. " + text; }
+                ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars);
+            }));
+        }
+
+        public void Lose(string msg)
+        {
+            Sfx.Play("hurt");
+            Shake(0.8f);
+            StartCoroutine(Later(1.0f, () => ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart)));
+        }
+
+        IEnumerator Later(float s, Action a)
+        {
+            yield return new WaitForSeconds(s);
+            a();
+        }
+
+        void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3)
+        {
+            if (resultRoot) Destroy(resultRoot.gameObject);
+            resultRoot = UI.Node(Canvas.transform, "Result").Fill(0, 0, 1, 1);
+            var dim = UI.Img(resultRoot, null, new Color(0.02f, 0.06f, 0.2f, 0.7f), "dim");
+            dim.rectTransform.Fill(0, 0, 1, 1);
+            dim.raycastTarget = true;
+
+            var panel = UI.Panel(resultRoot, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
+            var host = (RectTransform)panel.transform.parent;
+            host.At(.5f, .5f, .5f, .5f, 0, -20, 900, win ? 900 : 760);
+            host.gameObject.AddComponent<Pop>();
+            var ribbon = UI.Img(panel.transform, Art.RoundRect("ribbon", 128, 64, 30, Art.Hex("#1B3FB8"), Art.Hex("#16359E"), Color.clear, 0), Color.white, "inner");
+            ribbon.rectTransform.Fill(0, 0, 1, 1, 40, 230, 40, win ? 220 : 120);
+
+            if (win)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var s = UI.Img(panel.transform, Art.Ui("Yellow", i < stars ? "star" : "star_outline_depth"), Color.white, "star");
+                    float size = i == 1 ? 230 : 180;
+                    s.rectTransform.At(.5f, 1, .5f, .5f, (i - 1) * 210, i == 1 ? 20 : -20, size, size);
+                    s.gameObject.AddComponent<Pop>().delay = 0.25f + i * 0.15f;
+                }
+                Confetti.Burst(Canvas.transform);
+            }
+
+            var t = UI.Stroke(UI.Drop(UI.Txt(panel.transform, title, 104, win ? UI.Sun : UI.Red), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
+            t.rectTransform.Fill(0, 1, 1, 1, 30, win ? -330 : -230, 30, win ? 180 : 70);
+            var m = UI.Txt(panel.transform, msg, 44, Color.white, TextAnchor.UpperCenter, false);
+            m.rectTransform.Fill(0, 1, 1, 1, 70, win ? -560 : -460, 70, win ? 350 : 250);
+
+            var row = UI.Node(panel.transform, "Buttons").Fill(0, 0, 1, 0, 60, 70, 60, -170);
+            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 30;
+            hl.childControlWidth = hl.childControlHeight = true;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            if (goLabel != "Menü")
+                UI.Btn(row, Art.Ui("Grey", "button_rectangle_depth_gradient"), "Menü", 48, UI.Ink, ShowMenu);
+            // kazanınca da tekrar oynayabilmek: daha çok yıldız için
+            if (win && stars < 3)
+                UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Tekrar", 48, Color.white, Restart);
+            UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { Destroy(resultRoot.gameObject); onGo(); });
+        }
+    }
+}
