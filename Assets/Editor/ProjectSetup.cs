@@ -25,8 +25,11 @@ public static class ProjectSetup
         PlayerSettings.resizableWindow = true;
         PlayerSettings.runInBackground = true;
         PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.SplashScreen.backgroundColor = new Color32(22, 36, 122, 255);
+        if (PlayerSettings.bundleVersion == "0.1" || PlayerSettings.bundleVersion == "1.0") PlayerSettings.bundleVersion = "1.0.0";
 
         FixImports();
+        SetIcons();
         BuildScene();
         AssetDatabase.SaveAssets();
         Debug.Log("SETUP OK");
@@ -59,6 +62,40 @@ public static class ProjectSetup
                 ti.spriteBorder = Vector4.zero;
             ti.SaveAndReimport();
         }
+    }
+
+    /// Uygulama ikonu (Tools/store_art.py üretir). Android'de uyarlanabilir ikon katmanları da ayarlanır;
+    /// bunun için Android hedefi seçiliyken "Projeyi Kur" bir kez daha çalıştırılmalı.
+    static void SetIcons()
+    {
+        Texture2D Icon(string path)
+        {
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (ti == null) return null;
+            ti.textureType = TextureImporterType.Default;
+            ti.mipmapEnabled = false;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.maxTextureSize = 1024;
+            ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        var main = Icon("Assets/Icon/icon.png");
+        if (main == null) { Debug.LogWarning("İkon yok: python Tools/store_art.py çalıştır."); return; }
+        PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { main }, IconKind.Any);
+
+        var bg = Icon("Assets/Icon/icon_android_bg.png");
+        var fg = Icon("Assets/Icon/icon_android_fg.png");
+#if UNITY_ANDROID
+        if (bg != null && fg != null)
+        {
+            var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            foreach (var ic in icons) ic.SetTextures(bg, fg);
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+        }
+#endif
     }
 
     static void BuildScene()

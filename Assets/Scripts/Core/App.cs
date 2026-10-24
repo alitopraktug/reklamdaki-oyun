@@ -64,6 +64,7 @@ namespace RO
             Input.multiTouchEnabled = true;
             UI.Init();
             Sfx.Init(gameObject);
+            Music.Init(gameObject);
             // bulut kaydı: menü kurulmadan önce çekilir ki ilerleme doğru görünsün
             var cloud = gameObject.AddComponent<CloudSync>();
             cloud.Pulled += () => { if (menu != null && menu.gameObject.activeSelf) RefreshMenu(); };
@@ -91,6 +92,8 @@ namespace RO
             RegisterGames();
             BuildMenu();
             ShowMenuNow();
+            // ilk açılışta rehber, logo ekranının altında hazır bekler
+            if (!Settings.GuideSeen) Guide.Show(Canvas.transform);
             Intro.Splash(Canvas.transform);
         }
 
@@ -130,7 +133,21 @@ namespace RO
                 Cam.transform.rotation = Quaternion.identity;
                 Cam.transform.position = new Vector3(o.x, o.y, -10);
             }
-            if (Input.GetKeyDown(KeyCode.Escape) && current != null) ShowMenu();
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (SettingsPanel.Open != null) SettingsPanel.Open.Close();
+                else if (current != null) ShowMenu();
+            }
+#if UNITY_EDITOR
+            // mağaza görselleri için: Game penceresini 1320x2868 yap, F12'ye bas → StoreArt/raw/
+            if (Input.GetKeyDown(KeyCode.F12))
+            {
+                Directory.CreateDirectory("StoreArt/raw");
+                string file = "StoreArt/raw/shot_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
+                ScreenCapture.CaptureScreenshot(file);
+                Debug.Log("Ekran görüntüsü: " + file);
+            }
+#endif
         }
 
         public void Shake(float amount) => shake = Mathf.Max(shake, amount);
@@ -243,11 +260,13 @@ namespace RO
         {
             UI.Clear(menuContent);
 
-            // üst satır: sürüm etiketi ve altın
+            // üst satır: ayarlar ve altın
             var top = UI.Node(menuContent, "Top");
-            UI.Size(top, 96);
-            var eyebrow = UI.Txt(top, "PROTOTİP · UNITY", 32, UI.Soft, TextAnchor.MiddleLeft, false);
-            eyebrow.rectTransform.Fill(0, 0, 0.6f, 1);
+            UI.Size(top, 110);
+            var gearBtn = UI.Btn(top, Art.Ui("Blue", "button_square_depth_gradient"), null, 0, Color.white, () => SettingsPanel.Show(Canvas.transform));
+            gearBtn.GetComponent<RectTransform>().At(0, .5f, 0, .5f, 0, 0, 110, 110);
+            var gear = UI.Img(gearBtn.transform, Art.Gear(), Color.white, "gear");
+            gear.rectTransform.Fill(0, 0, 1, 1, 20, 26, 20, 14);
             var pill = UI.Img(top, Art.RoundRect("pill", 128, 96, 48, Art.Hex("#10267A"), Art.Hex("#0B1D63"), Art.Hex("#081650"), 4), Color.white, "coins");
             pill.rectTransform.At(1, .5f, 1, .5f, 0, 0, 260, 92);
             var coin = UI.Img(pill.transform, Art.Tile("hud_coin"), Color.white);
@@ -570,6 +589,7 @@ namespace RO
         public void Lose(string msg)
         {
             Sfx.Play("hurt");
+            Haptics.Buzz();
             Shake(0.8f);
             StartCoroutine(Later(0.7f, () => ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart)));
         }

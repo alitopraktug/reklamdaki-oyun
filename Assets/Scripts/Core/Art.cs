@@ -154,6 +154,27 @@ namespace RO
             return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(.5f, .5f), 64);
         });
 
+        /// Ayarlar düğmesi için beyaz dişli çark.
+        public static Sprite Gear() => Cached("gear", () =>
+        {
+            int s = 128;
+            var tex = NewTex(s, s);
+            var px = new Color32[s * s];
+            float R = s / 2f;
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float dx = x + .5f - R, dy = y + .5f - R, r = Mathf.Sqrt(dx * dx + dy * dy);
+                float tooth = Mathf.Clamp(Mathf.Cos(Mathf.Atan2(dy, dx) * 8) * 2.5f, -1, 1) * .5f + .5f;
+                float outer = R * (0.70f + 0.24f * tooth) - 2;
+                float a = Mathf.Clamp01(outer - r + .5f) * Mathf.Clamp01(r - R * 0.28f + .5f);
+                px[y * s + x] = new Color(1, 1, 1, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(.5f, .5f), 128);
+        });
+
         /// İçi boş halka (eğitim işareti için).
         public static Sprite RingOutline() => Cached("ringout", () =>
         {

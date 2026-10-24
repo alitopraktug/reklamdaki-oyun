@@ -18,7 +18,7 @@ namespace RO
 
         public static void Play(string name, float vol = 1f, float pitch = 1f)
         {
-            if (src == null || !clips.TryGetValue(name, out var c) || c == null) return;
+            if (src == null || !Settings.Sound || !clips.TryGetValue(name, out var c) || c == null) return;
             src.pitch = pitch;
             src.PlayOneShot(c, vol);
         }

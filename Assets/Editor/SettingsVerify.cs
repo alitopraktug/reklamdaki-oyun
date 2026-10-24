@@ -1,0 +1,57 @@
+using System;
+using System.Linq;
+using System.Text;
+using RO;
+using UnityEditor;
+using UnityEngine;
+
+/// Ayarlar, arka plan müziği ve ilk açılış rehberi.
+public static class SettingsVerify
+{
+    [MenuItem("Reklamdaki Oyun/Ayarları ve müziği doğrula")]
+    public static void Run()
+    {
+        var sb = new StringBuilder();
+        int bad = 0;
+        void Check(string n, bool ok) { if (!ok) bad++; sb.AppendLine($"VERIFY settings {n}: {(ok ? "OK" : "FAIL")}"); }
+
+        // müzik
+        var t0 = DateTime.Now;
+        var m = MusicSynth.Render();
+        double ms = (DateTime.Now - t0).TotalMilliseconds;
+        double secs = m.Length / (double)MusicSynth.Rate;
+        Check($"music loop length {secs:0.00}s = 8 bars at {MusicSynth.Bpm} bpm", m.Length == MusicSynth.Length && Math.Abs(secs - 8 * 4 * 60 / MusicSynth.Bpm) < 0.01);
+        float peak = m.Max(v => Math.Abs(v));
+        double rms = Math.Sqrt(m.Average(v => (double)v * v));
+        Check($"music not clipping and not silent (peak {peak:0.00}, rms {rms:0.000})", peak <= 0.86f && rms > 0.05);
+        Check("music loops without a click", Math.Abs(m[0]) < 0.02f && Math.Abs(m[m.Length - 1]) < 0.02f);
+        Check("music has no NaN", !m.Any(float.IsNaN));
+        Check("music is the same every time", MusicSynth.Render().SequenceEqual(m));
+        int[] scale = { 0, 2, 4, 5, 7, 9, 11 };
+        Check("melody stays in C major", MusicSynth.Melody.Where(n => n >= 0).All(n => scale.Contains(n % 12)));
+        Check("melody never holds into the next bar", Enumerable.Range(0, MusicSynth.Bars).All(b => MusicSynth.Melody[b * 8] != MusicSynth.Hold));
+        Check($"music renders fast ({ms:0} ms)", ms < 1500);
+
+        // ayarlar: kaydedilir, ilk açılışta hepsi açık, buluta gitmez
+        var keep = RO.Settings.Keys.Select(k => (k, PlayerPrefs.HasKey(k), PlayerPrefs.GetInt(k))).ToArray();
+        RO.Settings.Sound = false; RO.Settings.Vibration = false; RO.Settings.Music = false;
+        bool off = !RO.Settings.Sound && !RO.Settings.Vibration && !RO.Settings.Music;
+        RO.Settings.Sound = true; RO.Settings.Vibration = true; RO.Settings.Music = true;
+        Check("toggles save and load", off && RO.Settings.Sound && RO.Settings.Vibration && RO.Settings.Music);
+        foreach (var k in RO.Settings.Keys) PlayerPrefs.DeleteKey(k);
+        Check("everything on and guide unseen on first launch", RO.Settings.Sound && RO.Settings.Music && RO.Settings.Vibration && !RO.Settings.GuideSeen);
+        Check("settings stay on this device (not in cloud save)", !SaveSnapshot.IntKeys().Intersect(RO.Settings.Keys).Any());
+        foreach (var (k, had, v) in keep) { if (had) PlayerPrefs.SetInt(k, v); else PlayerPrefs.DeleteKey(k); }
+        PlayerPrefs.Save();
+
+        // rehber
+        Check($"guide has {Guide.Pages.Length} pages with text", Guide.Pages.Length == 4 && Guide.Pages.All(p => p.title.Length > 0 && p.text.Length > 20 && p.art.Length > 0));
+        var missing = Guide.Pages.SelectMany(p => p.art).Select(a => a.sprite).Where(s => Resources.Load<Sprite>("Art/" + s) == null && Resources.Load<Texture2D>("Art/" + s) == null).ToArray();
+        Check("guide pictures exist" + (missing.Length > 0 ? " (missing " + string.Join(", ", missing) + ")" : ""), missing.Length == 0);
+        Check("guide text fits the screen", Guide.Pages.All(p => p.title.Split('\n').All(l => l.Length <= 18) && p.text.Length <= 110));
+
+        sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
+        Debug.Log(sb.ToString());
+        if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);
+    }
+}
