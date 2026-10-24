@@ -16,7 +16,7 @@ namespace RO
         public long savedAt;
 
         static readonly string[] GameIds = { "pin", "run", "shoot", "sort", "bee" };
-        const int MaxLevels = 20;
+        public const int MaxLevels = 30;
 
         /// Anahtar bulutta "büyük olan kazanır" kuralıyla mı birleşir (ilerleme hiç geri gitmez)?
         public static bool IsMonotonic(string key) => key.StartsWith("prog_") || key.StartsWith("stars_") || key == "townWelcome";

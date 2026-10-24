@@ -379,7 +379,7 @@ namespace RO
             desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 34, 114);
 
             int stars = 0;
-            foreach (var g in new[] { "pin", "run", "shoot", "sort", "bee" }) stars += Save.TotalStars(g, 20);
+            foreach (var g in new[] { "pin", "run", "shoot", "sort", "bee" }) stars += Save.TotalStars(g, SaveSnapshot.MaxLevels);
             var t = new Town.TownSim(Save.Coins, stars, PlayerPrefs.GetString("town", ""));
             var info = UI.Txt(card.transform, Save.Coins + " altın · " + stars + " yıldız · " + t.Residents + " sakin", 34, Color.white, TextAnchor.MiddleLeft, false);
             info.rectTransform.Fill(0, 0, 1, 0, 40, 34, 330, -90);

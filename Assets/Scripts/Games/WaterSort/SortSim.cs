@@ -9,7 +9,7 @@ namespace RO.Sort
     public class SortSim
     {
         public const int Cap = 4;
-        public static readonly int[] LevelColors = { 3, 4, 5, 5, 6, 7, 7, 8, 9, 10, 8, 9, 10, 10, 11, 11, 12, 12, 12, 12 };
+        public static readonly int[] LevelColors = { 3, 4, 5, 5, 6, 7, 7, 8, 9, 10, 8, 9, 10, 10, 11, 11, 12, 12, 12, 12, 10, 11, 12, 12, 12, 12, 12, 12, 12, 12 };
         public static int Count => LevelColors.Length;
 
         public List<List<int>> tubes;

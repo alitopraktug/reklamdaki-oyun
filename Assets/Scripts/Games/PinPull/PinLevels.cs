@@ -189,7 +189,18 @@ namespace RO.Pin
             Lv("Lavı önce söndürmezsen altın erir.", Build(Top3('W', 'L', 'S'), Basin(true, 'G', '4'))),
             Lv("İki kese, iki lav, bir su havuzu.", Build(Top3('G', 'L', 'G'), Basin(false, 'W', '4'), Lower('L', '5')), 0.75f),
             Lv("Havzadaki su aşağıdaki lavı söndürebilir.", Build(Top3('G', 'S', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
-            Lv("Final: her şey bir arada.", Build(Top3('L', 'G', 'W'), Basin(true, 'W', '4'), Lower('L', '5'))),
+            Lv("Ara final: her şey bir arada.", Build(Top3('L', 'G', 'W'), Basin(true, 'W', '4'), Lower('L', '5'))),
+            // 21-30: üçüncü dünya, daha az hata payı
+            Lv("İki kese, ortada ateş.", Build(Top3('G', 'L', 'G'), Open()), 0.75f),
+            Lv("Lav iki katlı.", Build(Top3('W', 'L', 'G'), Basin(false, '.', '4'), Lower('L', '5'))),
+            Lv("Kaya önce mi, su önce mi?", Build(Top3('S', 'G', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
+            Lv("Canavarı ateşle durdur.", Build(Top3('L', 'W', 'G'), Basin(true, '.', '4'))),
+            Lv("Havza yanar, altı serin.", Build(Top3('G', 'W', 'S'), Basin(true, 'L', '4'), Lower('W', '5'))),
+            Lv("Altın canavarın dibinde.", Build(Top3('S', 'W', 'L'), Basin(true, 'G', '4'))),
+            Lv("Çift lav, tek şans.", Build(Top3('W', 'G', 'S'), Basin(true, 'L', '4'), Lower('L', '5'))),
+            Lv("İki kese de kurtulsun.", Build(Top3('G', 'S', 'G'), Basin(true, 'W', '4'), Lower('L', '5')), 0.75f),
+            Lv("Çok lav, az su.", Build(Top3('L', 'L', 'G'), Basin(false, 'W', '4'), Lower('L', '5'))),
+            Lv("Büyük final.", Build(Top3('W', 'S', 'G'), Basin(true, 'L', '4'), Lower('L', '5'))),
         };
     }
 }

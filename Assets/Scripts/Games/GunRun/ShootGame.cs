@@ -41,7 +41,7 @@ namespace RO.Shoot
             sim.Won += () => App.I.Win("shoot", sim.level, ShootLevels.Count, "Boss devrildi!", sim.coins + " altın topladın, " + sim.hearts + " canla bitirdin.", 45, sim.hearts);
             sim.Lost += msg => App.I.Lose(msg);
 
-            App.I.UsePerspective(60f, Art.Hex("#8ED0FF"));
+            App.I.UsePerspective(60f, Theme.Get(level).sky);
             hud = App.I.ShowHud("Silahşör · Bölüm " + (level + 1), "Sürükle; silahın kendiliğinden ateş eder.");
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
 
@@ -65,7 +65,7 @@ namespace RO.Shoot
 
         void Build()
         {
-            hills = RoadKit.BuildEnvironment(root, sim.end, sim.level * 17 + 3);
+            hills = RoadKit.BuildEnvironment(root, sim.end, sim.level * 17 + 3, Theme.Get(sim.level));
 
             // pist işaretleri: kapılar, sandıklar, variller, düşmanlar
             var gateRows = new Dictionary<float, Transform>();

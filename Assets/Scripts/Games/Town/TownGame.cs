@@ -32,7 +32,7 @@ namespace RO.Town
         public void Begin(int level)
         {
             int stars = 0;
-            foreach (var g in Games) stars += Save.TotalStars(g, 20);
+            foreach (var g in Games) stars += Save.TotalStars(g, SaveSnapshot.MaxLevels);
             sim = new TownSim(Save.Coins, stars, PlayerPrefs.GetString("town", ""));
             App.I.SetBackground(Art.Hex("#7CC8FF"), Art.Hex("#DDF3FF"));
             hud = App.I.ShowHud("Kasabanı Kur", "Dokun: blok koy · Sürükle: kaydır");

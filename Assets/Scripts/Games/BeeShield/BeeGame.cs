@@ -35,7 +35,7 @@ namespace RO.Bee
                 if (t - lastHitSfx > 0.07f) { lastHitSfx = t; Sfx.Play("bump", 0.18f, Random.Range(1.5f, 2f)); }
             };
 
-            App.I.SetBackground(Art.Hex("#7CC8FF"), Art.Hex("#D9F2FF"));
+            App.I.SetBackground(Theme.Get(level).sky, Art.Hex("#F2FAFF"));
             hud = App.I.ShowHud("Arı Kalkanı · Bölüm " + (level + 1), "Parmağınla tek bir çizgi çiz, kahramanı koru.");
             tip = App.I.ShowTip(hud, "Kahramanı korumak için çiz!");
             root = new GameObject("BeeWorld").transform;
@@ -65,7 +65,8 @@ namespace RO.Bee
             float camW = cam.orthographicSize * 2 * cam.aspect;
 
             // uzaktaki tepeler ve ağaçlar (ekran genişliğinde)
-            var trees = RoadKit.Sr(root, "trees", Art.Bg("background_color_trees"), -90);
+            var th = Theme.Get(sim.level);
+            var trees = RoadKit.Sr(root, "trees", Art.Bg(th.backdrop), -90);
             float tsx = camW * 1.05f / trees.sprite.bounds.size.x;
             trees.transform.localScale = Vector3.one * tsx;
             trees.transform.position = new Vector3(0, Wp(new Vector2(0, BeeSim.Ground)).y + trees.sprite.bounds.size.y * tsx * 0.42f, 0);
@@ -77,7 +78,7 @@ namespace RO.Bee
             for (int i = 0; i < nx; i++)
             for (int j = 0; j < 6; j++)
             {
-                var s = RoadKit.Sr(root, "ground", Art.Tile(j == 0 ? "terrain_grass_block_top" : "terrain_grass_block_center"), 5);
+                var s = RoadKit.Sr(root, "ground", Art.Tile(th.terrain + (j == 0 ? "_top" : "_center")), 5);
                 s.transform.localScale = Vector3.one * tile * 1.01f;
                 s.transform.position = new Vector3(x0 + (i + .5f) * tile, Wp(new Vector2(0, BeeSim.Ground)).y - (j + .5f) * tile, 0);
             }
@@ -89,7 +90,8 @@ namespace RO.Bee
                 float tw = r.width / n;
                 for (int i = 0; i < n; i++)
                 {
-                    string nm = n == 1 ? "terrain_grass_horizontal_middle" : i == 0 ? "terrain_grass_horizontal_left" : i == n - 1 ? "terrain_grass_horizontal_right" : "terrain_grass_horizontal_middle";
+                    string hz = th.terrain.Replace("_block", "_horizontal");
+                    string nm = hz + (n == 1 ? "_middle" : i == 0 ? "_left" : i == n - 1 ? "_right" : "_middle");
                     var s = RoadKit.Sr(root, "plat", Art.Tile(nm), 6);
                     s.transform.localScale = new Vector3(tw * k * 1.01f, r.height * k * 1.15f, 1);
                     s.transform.position = Wp(new Vector2(r.x + (i + .5f) * tw, r.y + r.height / 2));

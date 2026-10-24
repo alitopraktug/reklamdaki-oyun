@@ -178,7 +178,42 @@ namespace RO.Bee
         static Vector2 V(float x, float y) => new Vector2(x, y);
         const float G = BeeSim.Ground;
 
-        public static readonly BeeLevel[] All =
+        static BeeLevel[] all;
+        public static BeeLevel[] All => all ??= Build();
+
+        static BeeLevel[] Build()
+        {
+            var l = new List<BeeLevel>(Hand);
+            for (int i = Hand.Length; i < 30; i++) l.Add(Generate(i));
+            return l.ToArray();
+        }
+
+        /// 21-30: tohumdan üretilir. Kovan sayısı, arı sayısı ve süre artar, mürekkep daralır;
+        /// kovanlar kahramanın kubbesinden uzakta ve zemin/platform içinde olmayacak şekilde seçilir.
+        static BeeLevel Generate(int i)
+        {
+            var r = new System.Random(i * 733 + 9);
+            int k = i - Hand.Length;
+            bool onPlat = k % 3 == 2;
+            float hx = 90 + (float)r.NextDouble() * 220;
+            var plats = new List<Rect>();
+            Vector2 hero;
+            if (onPlat) { float py = 260 + (float)r.NextDouble() * 120; plats.Add(new Rect(hx - 70, py, 140, 26)); hero = V(hx, py); }
+            else hero = V(hx, G);
+            var hives = new List<Vector2>();
+            int n = 2 + k / 3;
+            for (int tries = 0; hives.Count < n && tries < 500; tries++)
+            {
+                var p = V(40 + (float)r.NextDouble() * 320, 70 + (float)r.NextDouble() * 400);
+                if (Vector2.Distance(p, hero - V(0, 26)) < 150) continue;
+                if (plats.Exists(pl => pl.Contains(p) || Vector2.Distance(p, pl.center) < 60)) continue;
+                if (hives.Exists(h => Vector2.Distance(h, p) < 90)) continue;
+                hives.Add(p);
+            }
+            return new BeeLevel { hives = hives.ToArray(), hero = hero, ink = Mathf.Max(300, 520 - k * 22), plats = plats.ToArray(), time = 8 + k * 0.15f, beesPerHive = 10 + k / 2 };
+        }
+
+        static readonly BeeLevel[] Hand =
         {
             new BeeLevel { hives = new[] { V(90, 120) }, hero = V(220, G), ink = 560 },
             new BeeLevel { hives = new[] { V(320, 120) }, hero = V(130, 380), ink = 480, plats = new[] { new Rect(50, 380, 170, 28) } },

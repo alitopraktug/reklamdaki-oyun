@@ -64,16 +64,16 @@ namespace RO
             => pill.size = new Vector2(Mathf.Max(2f, 1.2f + label.text.Length * 0.55f), 0.96f);
 
         /// Çimen, yol, kenar süsleri ve uzaktaki tepeler. Tepelerin transform'unu döndürür (kamerayla ilerler).
-        public static Transform BuildEnvironment(Transform root, float length, int seed)
+        public static Transform BuildEnvironment(Transform root, float length, int seed, Theme theme)
         {
             float len = length + 140;
-            var ground = Sr(root, "ground", Art.Bg("background_solid_grass"), -40);
+            var ground = Sr(root, "ground", Art.Bg(theme.ground), -40);
             ground.drawMode = SpriteDrawMode.Tiled;
             ground.transform.rotation = Quaternion.Euler(90, 0, 0);
             ground.transform.localScale = Vector3.one * 3f;
             ground.size = new Vector2(120, len) / 3f;
             ground.transform.position = new Vector3(0, -0.02f, len / 2 - 20);
-            ground.color = Art.Hex("#B8F0A8");
+            ground.color = theme.groundTint;
 
             var road = Sr(root, "road", RoadTile(), -39);
             road.drawMode = SpriteDrawMode.Tiled;
@@ -81,11 +81,11 @@ namespace RO
             road.size = new Vector2(RoadHalf * 2 + 0.6f, len);
             road.transform.position = new Vector3(0, 0, len / 2 - 20);
 
-            var hills = Sr(root, "hills", Art.Bg("background_color_hills"), -45);
+            var hills = Sr(root, "hills", Art.Bg(theme.hills), -45);
             hills.transform.localScale = Vector3.one * (360f / hills.sprite.bounds.size.x);
 
             var rnd = new System.Random(seed);
-            string[] deco = { "bush", "bush", "grass", "mushroom_red", "mushroom_brown", "fence", "bush", "grass_purple" };
+            string[] deco = theme.deco;
             for (float z = -6; z < len - 20; z += 2.0f)
             for (int side = -1; side <= 1; side += 2)
             {

@@ -146,7 +146,7 @@ namespace RO.Run
             () => new RunSim(7, 1, 900, 98, new List<Item> { G(8,'+',9,'x',5), G(14,'x',3,'+',15), F(20,-0.45f,20,0.5f), F(24,0.45f,20,0.5f), G(30,'x',2,'+',50), F(36,0,30,1.2f), G(42,'-',25,'x',4), F(48,-0.45f,120,0.5f), G(54,'/',2,'+',100), F(60,0,80,1.2f), G(66,'x',3,'-',100), F(72,0.45f,300,0.5f), F(76,-0.45f,300,0.5f), G(82,'+',150,'x',2), F(88,0,250,1.2f) }),
         };
 
-        public const int Total = 20;
+        public const int Total = 30;
         public static int Count => Total;
         public static RunSim Create(int level)
         {
@@ -203,7 +203,7 @@ namespace RO.Run
                     lastFull = true;
                 }
             }
-            float ratio = 0.6f + k * 0.022f;              // 0.60 → 0.84
+            float ratio = 0.6f + 0.26f * k / (Total - Defs.Length - 1f);   // 0.60 → 0.86, tavan
             int boss = Math.Max(20, (int)(c * ratio));
             return new RunSim(level, start, boss, end, items);
         }

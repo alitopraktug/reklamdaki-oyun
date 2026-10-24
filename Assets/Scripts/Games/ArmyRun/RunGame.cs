@@ -36,7 +36,7 @@ namespace RO.Run
             sim.Won += () => App.I.Win("run", sim.level, RunLevels.Count, "Dev yenildi!", sim.count + " askerle bitirdin.", 40, sim.Stars);
             sim.Lost += msg => App.I.Lose(msg);
 
-            App.I.UsePerspective(60f, Art.Hex("#8ED0FF"));
+            App.I.UsePerspective(60f, Theme.Get(level).sky);
             hud = App.I.ShowHud("Ordu Koşusu · Bölüm " + (level + 1), "Parmağını sağa sola sürükle.");
             UpdateHud();
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
@@ -60,7 +60,7 @@ namespace RO.Run
 
         void Build()
         {
-            hills = RoadKit.BuildEnvironment(root, sim.end, sim.level * 31 + 5);
+            hills = RoadKit.BuildEnvironment(root, sim.end, sim.level * 31 + 5, Theme.Get(sim.level));
             foreach (var it in sim.items) views[it] = it.isGate ? MakeGate(it) : MakeCrowd(it);
 
             bossRoot = new GameObject("boss").transform;

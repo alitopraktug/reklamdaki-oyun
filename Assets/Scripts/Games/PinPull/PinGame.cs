@@ -161,7 +161,7 @@ namespace RO.Pin
         {
             bool W(int x, int y) => x < 0 || y < 0 || x >= sim.Cols || y >= sim.Rows || sim.Map[y][x] == '#';
             bool top = !W(c, r - 1), bot = !W(c, r + 1), left = !W(c - 1, r), right = !W(c + 1, r);
-            string n = "terrain_grass_block";
+            string n = Theme.Get(level).terrain;
             if (top && left && right) return n;
             if (top && left) return n + "_top_left";
             if (top && right) return n + "_top_right";

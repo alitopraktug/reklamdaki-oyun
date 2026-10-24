@@ -357,7 +357,7 @@ namespace RO.Shoot
                 Wave(102, 5, 14)),
         };
 
-        public const int Total = 20;
+        public const int Total = 30;
         public static int Count => Total;
         public static ShootSim Create(int level) => level < Defs.Length ? Defs[level]() : Generate(level);
 
@@ -382,7 +382,7 @@ namespace RO.Shoot
                 if (probe.hearts >= 2)
                 {
                     int dealt = startHp - probe.bossHp;
-                    float ratio = 0.55f + k * 0.02f;   // 0.55 → 0.81
+                    float ratio = 0.55f + 0.27f * k / (Total - Defs.Length - 1f);   // 0.55 → 0.82, tavan
                     return Layout(level, k, hpScale, Math.Max(40, (int)(dealt * ratio)));
                 }
                 hpScale *= 0.8f;
@@ -395,7 +395,7 @@ namespace RO.Shoot
             var r = new Random(level * 9173 + 5);
             var l = new List<Ent>();
             int H(float v) => Math.Max(2, (int)Math.Round(v * hpScale));
-            float end = 104 + k * 4;
+            float end = 104 + Math.Min(k, 16) * 4;
             int weaponsGiven = 0;
             Stat RandStat() => (Stat)r.Next(3);
             float z = 10;
