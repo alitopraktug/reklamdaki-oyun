@@ -14,3 +14,7 @@
 *.unityproj
 .vs/
 .idea/
+
+# Python
+__pycache__/
+*.pyc
