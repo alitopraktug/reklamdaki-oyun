@@ -8,6 +8,7 @@ namespace RO.Bee
     public class BeeGame : MonoBehaviour, IMiniGame, IRevivable
     {
         BeeSim sim;
+        BossBadge boss;
         Transform root;
         Hud hud;
         RectTransform tip;
@@ -37,6 +38,7 @@ namespace RO.Bee
 
             App.I.SetBackground(Theme.Get(level).sky, Color.Lerp(Theme.Get(level).sky, Color.white, 0.2f));
             hud = App.I.ShowHud("Arı Kalkanı · Bölüm " + (level + 1), "Parmağınla tek bir çizgi çiz, kahramanı koru.");
+            if (BossView.IsGiant(level)) boss = BossBadge.Show(hud, level);
             tip = App.I.ShowTip(hud, "Kahramanı korumak için çiz!");
             root = new GameObject("BeeWorld").transform;
             root.SetParent(App.I.World, false);
@@ -73,6 +75,13 @@ namespace RO.Bee
             float tsx = camW * 1.05f / trees.sprite.bounds.size.x;
             trees.transform.localScale = Vector3.one * tsx;
             trees.transform.position = new Vector3(0, Wp(new Vector2(0, BeeSim.Ground)).y + trees.sprite.bounds.size.y * tsx * 0.42f, 0);
+            // manzaranın kendi açık gökyüzü, dünyanın gökyüzü rengine yumuşakça karışsın
+            var sky = th.sky;
+            var veil = RoadKit.Sr(root, "skyveil", Art.Gradient("beeveil" + ColorUtility.ToHtmlStringRGB(sky), sky, new Color(sky.r, sky.g, sky.b, 0)), -89);
+            float th2 = trees.sprite.bounds.size.y * tsx;
+            var vs = veil.sprite.bounds.size;
+            veil.transform.localScale = new Vector3(camW * 1.1f / vs.x, th2 * 0.62f / vs.y, 1);
+            veil.transform.position = new Vector3(0, trees.transform.position.y + th2 * 0.5f - th2 * 0.31f, 0);
 
             // zemin: çimenli üst sıra + toprak, ekranın iki kenarına kadar
             float tile = 20 * k;
@@ -188,6 +197,7 @@ namespace RO.Bee
         {
             if (sim.state == BeeState.Draw) hud.SetCounter("Mürekkep", sim.InkLeft / sim.L.ink);
             else hud.SetCounter("Dayan " + Mathf.Max(0, Mathf.CeilToInt(sim.timer)) + " sn", Mathf.Clamp01(1 - sim.timer / sim.L.time));
+            if (boss && sim.state != BeeState.Draw) boss.SetHp(sim.timer / sim.L.time);
         }
 
         void Render()

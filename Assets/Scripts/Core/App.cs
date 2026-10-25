@@ -603,7 +603,7 @@ namespace RO
             current = d.create();
             current.Begin(level);
             if (intro && d.levels > 0)
-                levelIntro = Intro.Level(Canvas.transform, d.title, level, lastHint, Save.Stars(d.id, level));
+                levelIntro = Intro.Level(Canvas.transform, d.title, level, lastHint, Save.Stars(d.id, level), BossView.IsGiant(level) ? BossView.For(level).name : null);
         }
 
         void StopCurrent()
@@ -681,7 +681,7 @@ namespace RO
             float topPx = Scr.Safe.yMax;
             if (hudRoot != null)
             {
-                var box = hudRoot.Find("counter") as RectTransform;
+                var box = (hudRoot.Find("BossBadge") ?? hudRoot.Find("counter")) as RectTransform;
                 if (box != null)
                 {
                     var c = new Vector3[4];
@@ -700,6 +700,10 @@ namespace RO
             stars = Mathf.Clamp(stars, 1, 3);
             bool first = Save.Complete(id, level, stars);
             int r = (first ? reward : 10) + (stars - 1) * 5;
+            // boss bölümü (her dünyanın 10. bölümü): üç kat altın
+            bool bossLevel = BossView.IsGiant(level);
+            if (bossLevel) { r *= BossView.RewardMul; text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
+            if (BossBadge.Current != null) BossBadge.Current.Defeat();
             Save.Coins += r;
             StartCoroutine(Later(0.55f, () =>
             {
@@ -776,6 +780,9 @@ namespace RO
 
             var t = UI.Stroke(UI.Drop(UI.Txt(panel.transform, title, 104, win ? UI.Sun : UI.Red), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
             t.rectTransform.Fill(0, 1, 1, 1, 30, win ? -330 : -230, 30, win ? 180 : 70);
+            // "DEV Balçık Kral yenildi!" gibi uzun başlıklar tek satıra sığsın
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 48; t.resizeTextMaxSize = 104;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var m = UI.Txt(panel.transform, msg, 44, Color.white, TextAnchor.UpperCenter, false);
             m.rectTransform.Fill(0, 1, 1, 1, 70, win ? -560 : -460, 70, win ? 350 : 250);
 

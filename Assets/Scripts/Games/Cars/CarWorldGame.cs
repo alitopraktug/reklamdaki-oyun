@@ -153,6 +153,13 @@ namespace RO.Cars
                     var mt = UI.Txt(mode.transform, GarageSim.ModeNames[(int)e.mode], 28, Color.white);
                     mt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
                     var nm = UI.Txt(row.transform, e.name, 44, can ? Color.white : new Color(1, 1, 1, .4f), TextAnchor.LowerLeft);
+                    if (GarageSim.IsBoss(e.id))
+                    {
+                        var bt = UI.Img(row.transform, Art.RoundRect("bosstag", 64, 40, 20, UI.Red, Art.Hex("#C8302A"), Color.white, 3), Color.white, "boss");
+                        bt.rectTransform.At(0, 1, 0, 1, 270, -20, 120, 44);
+                        var btt = UI.Txt(bt.transform, "BOSS", 28, Color.white);
+                        btt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
+                    }
                     nm.rectTransform.Fill(0, 0, 1, 1, 28, 18, 300, 70);
                     for (int k = 0; k < 3; k++)
                     {

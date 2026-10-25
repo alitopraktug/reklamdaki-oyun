@@ -50,6 +50,16 @@ public static class SettingsVerify
         Check("guide pictures exist" + (missing.Length > 0 ? " (missing " + string.Join(", ", missing) + ")" : ""), missing.Length == 0);
         Check("guide text fits the screen", Guide.Pages.All(p => p.title.Split('\n').All(l => l.Length <= 18) && p.text.Length <= 110));
 
+        // bosslar: her oyunun her dünyasında 10. bölüm boss bölümü, 3 kat ödül, resimleri var
+        var bossLevels = Enumerable.Range(0, 30).Where(BossView.IsGiant).ToArray();
+        Check($"boss levels are 10, 20, 30 ({string.Join(",", bossLevels.Select(l => l + 1))})", bossLevels.SequenceEqual(new[] { 9, 19, 29 }));
+        Check("boss level pays 3x", BossView.RewardMul == 3);
+        var kinds = Enumerable.Range(0, 30).Select(BossView.For).ToArray();
+        bool spritesOk = kinds.All(k => Resources.Load<Sprite>("Art/Enemies/" + k.rest) != null && Resources.Load<Sprite>("Art/Enemies/" + k.a) != null && Resources.Load<Sprite>("Art/Enemies/" + k.b) != null);
+        Check($"every boss has pictures and a name ({kinds.Select(k => k.name).Distinct().Count()} bosses)", spritesOk && kinds.All(k => k.name.Length > 2));
+        Check("each world has its own boss family", kinds[9].name != kinds[19].name && kinds[19].name != kinds[29].name);
+        Check("car world: last race of each district is a boss", Enumerable.Range(0, RO.Cars.GarageSim.Events.Length).Where(RO.Cars.GarageSim.IsBoss).SequenceEqual(new[] { 4, 9, 14 }));
+
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
         if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);

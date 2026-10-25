@@ -116,7 +116,8 @@ namespace RO
         }
 
         /// Bölüm kartı: oyun adı, büyük bölüm numarası, hedef ve bu bölümde daha önce kazanılan yıldızlar.
-        public static GameObject Level(Transform canvas, string game, int level, string goal, int bestStars)
+        /// Bölüm kartı. boss verilirse kart kırmızı olur ve "BOSS BÖLÜMÜ" ile bossun adını gösterir.
+        public static GameObject Level(Transform canvas, string game, int level, string goal, int bestStars, string boss = null)
         {
             var root = UI.Node(canvas, "LevelIntro").Fill(0, 0, 1, 1);
             var dim = UI.Img(root, null, new Color(0.02f, 0.06f, 0.2f, 0.55f), "dim");
@@ -125,7 +126,9 @@ namespace RO
 
             var host = UI.Node(root, "card").At(.5f, .55f, .5f, .5f, 0, 0, 860, 640);
             host.gameObject.AddComponent<Pop>().dur = 0.35f;
-            var panel = UI.Panel(host, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 20);
+            var panel = boss != null
+                ? UI.Panel(host, "panel", Art.Hex("#FF6A55"), Art.Hex("#B8202E"), Art.Hex("#4A0812"), 20)
+                : UI.Panel(host, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 20);
             ((RectTransform)panel.transform.parent).Fill(0, 0, 1, 1);
 
             var ribbon = UI.Img(panel.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "ribbon");
@@ -133,9 +136,9 @@ namespace RO
             var gt = UI.Txt(ribbon.transform, game.ToUpperInvariant(), 52, UI.Ink);
             gt.rectTransform.Fill(0, 0, 1, 1, 10, 18, 10, 4);
 
-            var lv = UI.Stroke(UI.Drop(UI.Txt(panel.transform, "BÖLÜM " + (level + 1), 140, Color.white), Art.Hex("#0B1D63"), 12), Art.Hex("#0B1D63"), 5);
+            var lv = UI.Stroke(UI.Drop(UI.Txt(panel.transform, boss != null ? "BOSS BÖLÜMÜ" : "BÖLÜM " + (level + 1), boss != null ? 100 : 140, boss != null ? UI.Sun : Color.white), Art.Hex("#0B1D63"), 12), Art.Hex("#0B1D63"), 5);
             lv.rectTransform.Fill(0, 1, 1, 1, 20, -300, 20, 90);
-            var g = UI.Txt(panel.transform, goal, 44, UI.Soft, TextAnchor.UpperCenter, false);
+            var g = UI.Txt(panel.transform, boss != null ? boss + " seni bekliyor! Yenersen 3 kat altın." : goal, 44, UI.Soft, TextAnchor.UpperCenter, false);
             g.rectTransform.Fill(0, 0, 1, 1, 60, 150, 60, 330);
 
             for (int i = 0; i < 3; i++)
@@ -144,7 +147,8 @@ namespace RO
                 s.rectTransform.At(.5f, 0, .5f, .5f, (i - 1) * 120, 90, i == 1 ? 110 : 90, i == 1 ? 110 : 90);
                 s.gameObject.AddComponent<Pop>().delay = 0.2f + i * 0.08f;
             }
-            root.gameObject.AddComponent<Overlay>().life = 1.5f;
+            root.gameObject.AddComponent<Overlay>().life = boss != null ? 2.2f : 1.5f;
+            if (boss != null) { App.I.Shake(0.5f); Sfx.Play("hurt", 0.6f, 0.6f); }
             Sfx.Play("jump", 0.4f, 1.3f);
             return root.gameObject;
         }

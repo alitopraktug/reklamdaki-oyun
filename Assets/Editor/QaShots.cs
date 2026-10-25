@@ -30,6 +30,30 @@ public static class QaShots
         };
     }
 
+    /// Editördeki deneme kaydını temizler: ilerleme, altın, kasaba, garaj sıfırlanır; müzik ve ses açılır.
+    [MenuItem("Reklamdaki Oyun/Oyuncu kaydını sıfırla")]
+    public static void ResetPlayer()
+    {
+        foreach (var k in SaveSnapshot.IntKeys().Concat(SaveSnapshot.StringKeys()).Concat(Monetize.LocalKeys).Concat(new[] { "savedAt", "ed_bought", "partyN", "tabuN" }))
+            PlayerPrefs.DeleteKey(k);
+        PlayerPrefs.SetInt("set_music", 1);
+        PlayerPrefs.SetInt("set_sfx", 1);
+        PlayerPrefs.SetInt("set_vib", 1);
+        PlayerPrefs.SetInt("guideSeen", 0);
+        PlayerPrefs.Save();
+        var cloud = System.IO.Path.Combine(Application.persistentDataPath, "cloud_mock." + CloudSync.Key);
+        if (File.Exists(cloud)) File.Delete(cloud);
+        Debug.Log("Oyuncu kaydı sıfırlandı; müzik ve ses açık.");
+    }
+
+    /// Yarıda kesilen eski turların kapattığı müziği ve sesi geri açar (başka hiçbir şeye dokunmaz).
+    public static void SoundOn()
+    {
+        PlayerPrefs.SetInt("set_music", 1);
+        PlayerPrefs.SetInt("set_sfx", 1);
+        PlayerPrefs.Save();
+    }
+
     [MenuItem("Reklamdaki Oyun/Ekran görüntüsü turu (arka plan)")]
     public static void Run()
     {
@@ -272,12 +296,29 @@ public class QaDriver : MonoBehaviour
     static string CloudFile => Path.Combine(Application.persistentDataPath, "cloud_mock." + CloudSync.Key);
     string savedCloud;
 
+    // yedek dosyaya da yazılır: tur yarıda kesilirse bir sonraki tur önce bu yedeği geri yükler
+    const string BackupFile = "Library/qa_prefs_backup.txt", CloudBackupFile = "Library/qa_cloud_backup.txt";
+
     void BackupPrefs()
     {
+        if (File.Exists(BackupFile))
+        {
+            savedPrefs = new Dictionary<string, string>();
+            foreach (var l in File.ReadAllLines(BackupFile))
+            {
+                int tab = l.IndexOf('\t');
+                if (tab > 0) savedPrefs[l.Substring(0, tab)] = l.Substring(tab + 1);
+            }
+            savedCloud = File.Exists(CloudBackupFile) ? File.ReadAllText(CloudBackupFile) : null;
+            RestorePrefs();
+        }
         savedCloud = File.Exists(CloudFile) ? File.ReadAllText(CloudFile) : null;
         savedPrefs = new Dictionary<string, string>();
         foreach (var k in Keys()) if (PlayerPrefs.HasKey(k)) savedPrefs[k] = PlayerPrefs.GetInt(k).ToString();
         foreach (var k in SaveSnapshot.StringKeys().Append("savedAt")) if (PlayerPrefs.HasKey(k)) savedPrefs["s:" + k] = PlayerPrefs.GetString(k);
+        File.WriteAllLines(BackupFile, savedPrefs.Select(kv => kv.Key + "\t" + kv.Value));
+        if (savedCloud != null) File.WriteAllText(CloudBackupFile, savedCloud);
+        else if (File.Exists(CloudBackupFile)) File.Delete(CloudBackupFile);
     }
 
     void RestorePrefs()
@@ -290,5 +331,7 @@ public class QaDriver : MonoBehaviour
             else if (kv.Key != "savedAt") PlayerPrefs.SetInt(kv.Key, int.Parse(kv.Value));
         }
         PlayerPrefs.Save();
+        if (File.Exists(BackupFile)) File.Delete(BackupFile);
+        if (File.Exists(CloudBackupFile)) File.Delete(CloudBackupFile);
     }
 }

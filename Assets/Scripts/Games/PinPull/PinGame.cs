@@ -9,6 +9,7 @@ namespace RO.Pin
         const int FS = 4; // sıvı dokusunda hücre başına piksel
 
         PinSim sim;
+        BossBadge boss;
         int level;
         Transform root;
         float cs, acc, t;
@@ -43,6 +44,7 @@ namespace RO.Pin
 
             App.I.SetBackground(Art.Hex("#3B6FE0"), Art.Hex("#14246E"));
             hud = App.I.ShowHud("Pim Çek · Bölüm " + (lvl + 1), L.hint);
+            if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
             hud.SetCounter("0 / " + sim.need, 0);
 
             root = new GameObject("PinBoard").transform;
@@ -234,6 +236,7 @@ namespace RO.Pin
             int n = 0;
             // simülasyon 90 Hz: sıvılar ve altın gerçek zamandan %50 hızlı akar, bekleme kısalır
             while (acc >= 1f / 90f && n < 4) { acc -= 1f / 90f; n++; sim.Tick(); }
+            if (boss) boss.SetHp(1 - sim.collected / (float)Mathf.Max(1, sim.need));
             Render();
         }
 

@@ -367,11 +367,14 @@ namespace RO.Shoot
             // boss
             bossRoot.position = new Vector3(0, 0, sim.bossZ);
             if (shownBoss != sim.bossHp) { shownBoss = sim.bossHp; bossLabel.text = boss.Name + "  " + sim.bossHp; RoadKit.FitPill(bossPill, bossLabel); }
+            boss.SetHp(sim.bossHp / (float)Mathf.Max(1, sim.bossMax));
             boss.Tick(t, Time.deltaTime, sim.state == ShootState.Boss);
             if (sim.bossHp <= 0 && bossRoot.gameObject.activeSelf)
             {
                 App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Art.Hex("#D2A8FF"), 60, 10f, 0.6f, -12f, 1.2f);
-                App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Art.Hex("#FFC83A"), 40, 8f, 0.4f, -10f, 1.2f);
+                App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Art.Hex("#FFC83A"), 80, 10f, 0.5f, -10f, 1.5f);
+                App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Color.white, 30, 14f, 0.4f, -8f, 0.6f);
+                Sfx.Play("coin", 1f, 0.8f);
                 App.I.Shake(1f);
                 bossRoot.gameObject.SetActive(false);
             }

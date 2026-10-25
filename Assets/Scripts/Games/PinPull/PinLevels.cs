@@ -11,7 +11,7 @@ namespace RO.Pin
     }
 
     /// Bölüm haritaları. # duvar · 1-9 pim · W su · L lav · G altın · S kaya · H kahraman · E canavar
-    /// İlk 6 bölüm elle çizildi; 7-20 aşağıdaki yapı taşlarından kuruldu ve PinVerify'da tüm pim sıralarıyla denendi.
+    /// İlk 6 bölüm elle çizildi; 7-30 aşağıdaki yapı taşlarından (üç/iki/dört oda, raflar, cepler, havza) kuruldu ve PinVerify'da tüm pim sıralarıyla denendi.
     public static class PinLevels
     {
         static readonly string[] Funnel =
@@ -76,6 +76,46 @@ namespace RO.Pin
             yield return "#......................#";
             yield return "#" + Rep(pool, 22) + "#";
             yield return "#" + Rep(pin, 22) + "#";
+            yield return "#......................#";
+        }
+
+        /// İki geniş oda (10, 11 genişlik), altlarında 1-2 numaralı pimler.
+        static IEnumerable<string> Top2(char a, char b)
+        {
+            yield return "########################";
+            for (int i = 0; i < 3; i++) yield return "#" + Rep(a, 10) + "#" + Rep(b, 11) + "#";
+            yield return "#1111111111#22222222222#";
+            yield return "#..........#...........#";
+            yield return "#..........#...........#";
+        }
+
+        /// Dört dar oda (5, 5, 5, 4 genişlik), altlarında 1-4 numaralı pimler.
+        static IEnumerable<string> Top4(char a, char b, char c, char d)
+        {
+            yield return "########################";
+            for (int i = 0; i < 3; i++) yield return "#" + Rep(a, 5) + "#" + Rep(b, 5) + "#" + Rep(c, 5) + "#" + Rep(d, 4) + "#";
+            yield return "#11111#22222#33333#4444#";
+            yield return "#.....#.....#.....#....#";
+            yield return "#.....#.....#.....#....#";
+        }
+
+        /// Zikzak raflar: düşen her şeyi önce sağa, sonra sola saptırır.
+        static IEnumerable<string> Shelves()
+        {
+            yield return "#......................#";
+            yield return "#...............########";
+            yield return "#......................#";
+            yield return "########...............#";
+            yield return "#......................#";
+        }
+
+        /// Ortası duvarla bölünmüş iki cep; her cebin kendi taban pimi var.
+        static IEnumerable<string> Split(char left, char right, char pinL, char pinR)
+        {
+            yield return "#..........##..........#";
+            yield return "##.........##.........##";
+            yield return "###" + Rep(left, 8) + "##" + Rep(right, 8) + "###";
+            yield return "###" + Rep(pinL, 8) + "##" + Rep(pinR, 8) + "###";
             yield return "#......................#";
         }
 
@@ -177,30 +217,30 @@ namespace RO.Pin
 
             // 7-20: yapı taşlarından
             Lv("Ortadaki altın, yanlar ateş.", Build(Top3('L', 'G', 'L'), Open())),
-            Lv("Lav havzaya inerse önce söndür.", Build(Top3('W', 'G', 'L'), Basin(false, '.', '4'))),
+            Lv("Raflar akışı saptırır. Önce suyu indir.", Build(Top2('W', 'G'), Shelves(), Basin(false, 'L', '3'))),
             Lv("Kayayla canavarı durdur.", Build(Top3('S', 'G', 'W'), Basin(true, '.', '4'))),
-            Lv("İki keseyi de lavın üstünden geçir.", Build(Top3('G', 'W', 'G'), Basin(false, 'L', '4')), 0.75f),
+            Lv("İki cep, iki tehlike. Hangisini açarsın?", Build(Top2('G', 'W'), Split('.', 'L', '3', '4'))),
             Lv("Her tehlike işe yaramaz.", Build(Top3('L', 'S', 'G'), Basin(true, '.', '4'))),
-            Lv("Altta bir lav gölü daha var.", Build(Top3('G', 'L', 'W'), Basin(false, '.', '4'), Lower('L', '5'))),
+            Lv("Dört oda: altın en kenarda.", Build(Top4('L', 'W', 'S', 'G'), Basin(true, '.', '5'))),
             Lv("Lavı canavara, suyu lava.", Build(Top3('W', 'L', 'G'), Basin(true, '.', '4'), Lower('L', '5'))),
-            Lv("Kaya, su, altın. Hangi sırayla?", Build(Top3('S', 'W', 'G'), Basin(true, '.', '4'), Lower('L', '5'))),
+            Lv("Raflardan kayan kaya canavarı bulur.", Build(Top2('S', 'G'), Shelves(), Basin(true, '.', '3'))),
             Lv("Tanıdık geldi mi? Bu sefer ters.", Build(Top3('G', 'S', 'W'), Basin(true, '.', '4'), Lower('L', '5'))),
-            Lv("Altın canavarın altında.", Build(Top3('L', 'S', 'L'), Basin(true, 'G', '4'))),
+            Lv("Sağ cepte lav, sol cepte su.", Build(Top3('G', 'S', 'G'), Split('W', 'L', '4', '5')), 0.75f),
             Lv("Lavı önce söndürmezsen altın erir.", Build(Top3('W', 'L', 'S'), Basin(true, 'G', '4'))),
-            Lv("İki kese, iki lav, bir su havuzu.", Build(Top3('G', 'L', 'G'), Basin(false, 'W', '4'), Lower('L', '5')), 0.75f),
+            Lv("Dört oda, iki kese.", Build(Top4('G', 'L', 'W', 'G'), Shelves(), Lower('L', '5')), 0.75f),
             Lv("Havzadaki su aşağıdaki lavı söndürebilir.", Build(Top3('G', 'S', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
-            Lv("Ara final: her şey bir arada.", Build(Top3('L', 'G', 'W'), Basin(true, 'W', '4'), Lower('L', '5'))),
+            Lv("Ara final: raflar, cepler, canavar.", Build(Top2('W', 'G'), Shelves(), Split('L', 'S', '3', '4'), Basin(true, '.', '5'))),
             // 21-30: üçüncü dünya, daha az hata payı
             Lv("İki kese, ortada ateş.", Build(Top3('G', 'L', 'G'), Open()), 0.75f),
-            Lv("Lav iki katlı.", Build(Top3('W', 'L', 'G'), Basin(false, '.', '4'), Lower('L', '5'))),
+            Lv("Raflı lav yolu.", Build(Top4('W', 'L', 'G', 'S'), Shelves(), Basin(true, 'L', '5'))),
             Lv("Kaya önce mi, su önce mi?", Build(Top3('S', 'G', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
-            Lv("Canavarı ateşle durdur.", Build(Top3('L', 'W', 'G'), Basin(true, '.', '4'))),
+            Lv("Canavarı ateşle durdur, cepleri doğru aç.", Build(Top2('L', 'G'), Split('W', '.', '3', '4'), Basin(true, '.', '5'))),
             Lv("Havza yanar, altı serin.", Build(Top3('G', 'W', 'S'), Basin(true, 'L', '4'), Lower('W', '5'))),
-            Lv("Altın canavarın dibinde.", Build(Top3('S', 'W', 'L'), Basin(true, 'G', '4'))),
+            Lv("Dört oda, tek kese, çok ateş.", Build(Top4('L', 'G', 'L', 'W'), Split('.', '.', '5', '6'))),
             Lv("Çift lav, tek şans.", Build(Top3('W', 'G', 'S'), Basin(true, 'L', '4'), Lower('L', '5'))),
-            Lv("İki kese de kurtulsun.", Build(Top3('G', 'S', 'G'), Basin(true, 'W', '4'), Lower('L', '5')), 0.75f),
+            Lv("İki kese de kurtulsun, raflara dikkat.", Build(Top2('G', 'G'), Shelves(), Split('L', 'W', '3', '4')), 0.75f),
             Lv("Çok lav, az su.", Build(Top3('L', 'L', 'G'), Basin(false, 'W', '4'), Lower('L', '5'))),
-            Lv("Büyük final.", Build(Top3('W', 'S', 'G'), Basin(true, 'L', '4'), Lower('L', '5'))),
+            Lv("Büyük final.", Build(Top4('W', 'S', 'G', 'L'), Shelves(), Split('L', '.', '5', '6'))),
         };
     }
 }

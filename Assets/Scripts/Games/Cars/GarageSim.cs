@@ -94,6 +94,9 @@ namespace RO.Cars
             Load(saved);
         }
 
+        /// Her bölgenin son yarışı boss yarışıdır (Polis Kaçışı); ödülü en büyüktür.
+        public static bool IsBoss(int e) => e % 5 == 4;
+
         public bool Owns(int c) => (owned & (1 << c)) != 0;
         public int TotalStars => stars.Sum();
         public bool DistrictOpen(int d) => TotalStars >= DistrictStars[d];

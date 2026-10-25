@@ -18,6 +18,7 @@ namespace RO.Sort
 
         int level, sel = -1, hintsLeft = 3;
         SortSim sim;
+        BossBadge boss;
         Transform root;
         Hud hud;
         float tw, t;
@@ -51,6 +52,7 @@ namespace RO.Sort
             sim = SortSim.Create(lvl);
             App.I.SetBackground(Art.Hex("#5B4BD6"), Art.Hex("#1B1F6E"));
             hud = App.I.ShowHud("Renkli Su · Bölüm " + (lvl + 1), "Bir tüpe dokun, sonra dökeceğin tüpe dokun.");
+            if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
             BuildButtons();
             root = new GameObject("SortWorld").transform;
             root.SetParent(App.I.World, false);
@@ -346,6 +348,7 @@ namespace RO.Sort
             int done = 0;
             for (int i = 0; i < sim.tubes.Count; i++) if (sim.IsComplete(i)) done++;
             hud.SetCounter("Hamle " + sim.moves, done / (float)SortSim.LevelColors[level]);
+            if (boss) boss.SetHp(1 - done / (float)SortSim.LevelColors[level]);
             undoBtn.interactable = sim.CanUndo;
             undoBtn.GetComponent<Image>().color = sim.CanUndo ? Color.white : new Color(1, 1, 1, .45f);
             tubeBtn.interactable = !sim.extraUsed;

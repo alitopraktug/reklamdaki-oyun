@@ -244,13 +244,20 @@ namespace RO.Run
             float top = 1.6f + Mathf.Sqrt(shown) * sp * 0.25f;
             armyPill.transform.localPosition = new Vector3(0, top, -0.4f);
             armyLabel.transform.localPosition = new Vector3(0, top, -0.45f);
+            // devle dövüşürken sayı üst çubukta; etiket boss'un önünü kapatmasın
+            bool showPill = sim.state == RunState.Run || sim.state == RunState.Ready;
+            if (armyPill.enabled != showPill) { armyPill.enabled = showPill; armyLabel.gameObject.SetActive(showPill); }
             if (shownArmy != sim.count) { shownArmy = sim.count; armyLabel.text = sim.count.ToString(); RoadKit.FitPill(armyPill, armyLabel); }
 
             if (shownBoss != sim.boss) { shownBoss = sim.boss; bossLabel.text = boss.Name + "  " + sim.boss; RoadKit.FitPill(bossPill, bossLabel); }
+            boss.SetHp(sim.boss / (float)Mathf.Max(1, sim.bossMax));
             boss.Tick(t, Time.deltaTime, sim.state == RunState.Boss);
             if (sim.boss <= 0 && bossRoot.gameObject.activeSelf)
             {
-                App.I.Fx.Burst(bossRoot.position + Vector3.up * 2.5f, Art.Hex("#FFC83A"), 40, 9f, 0.5f, -12f, 1f);
+                App.I.Fx.Burst(bossRoot.position + Vector3.up * 2.5f, Art.Hex("#FFC83A"), 70, 11f, 0.6f, -12f, 1.4f);
+                App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Color.white, 30, 14f, 0.4f, -8f, 0.6f);
+                App.I.Shake(1f);
+                Sfx.Play("coin", 1f, 0.8f);
                 bossRoot.gameObject.SetActive(false);
             }
 

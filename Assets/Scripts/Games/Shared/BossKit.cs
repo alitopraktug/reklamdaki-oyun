@@ -31,7 +31,9 @@ namespace RO
             return w[(level % 10) % w.Length];
         }
 
+        /// Her dünyanın 10. bölümü boss bölümüdür (bütün oyunlarda); koşu oyunlarında dev boss çıkar.
         public static bool IsGiant(int level) => level % 10 == 9;
+        public const int RewardMul = 3;
 
         public readonly Transform root;
         public readonly SpriteRenderer body, aura;
@@ -72,13 +74,43 @@ namespace RO
 
         public void Hit() { flash = 1; shake = Mathf.Max(shake, 0.15f); }
 
+        SpriteRenderer barBg, barFill;
+        float hp = 1, shownHp = 1, roar = -1;
+        bool wasFighting;
+
+        /// Can çubuğu: boss'un ayaklarının önünde, yere yakın (kameraya ve HUD'a çarpmaz).
+        public void SetHp(float v) => hp = Mathf.Clamp01(v);
+
+        void BuildBar()
+        {
+            var px = Art.Pixel();
+            float w = baseScale * 0.9f, s = px.bounds.size.x;
+            barBg = RoadKit.Sr(root, "hpbg", px, 3);
+            barBg.color = new Color(0.08f, 0.02f, 0.06f, 0.9f);
+            barBg.transform.localScale = new Vector3(w / s, 0.32f / s, 1);
+            barBg.transform.localPosition = new Vector3(0, 0.35f, -1.6f);
+            barFill = RoadKit.Sr(root, "hpfill", px, 4);
+            barFill.color = Art.Hex("#FF4A3E");
+        }
+
         /// Her kare çağrılır. fighting: dövüşte daha hızlı yürür ve daha çok nefes alır.
         public void Tick(float t, float dt, bool fighting)
         {
+            if (barBg == null) BuildBar();
+            // dövüş başlarken gürler: büyüyüp küçülür, ekran sarsılır
+            if (fighting && !wasFighting) { roar = 0; App.I.Shake(0.9f); Sfx.Play("hurt", 0.9f, 0.5f); }
+            wasFighting = fighting;
+            shownHp = Mathf.MoveTowards(shownHp, hp, dt * 0.8f);
+            float w = baseScale * 0.9f, s = barBg.sprite.bounds.size.x;
+            barFill.transform.localScale = new Vector3(w * shownHp / s, 0.22f / s, 1);
+            barFill.transform.localPosition = new Vector3(-w * (1 - shownHp) / 2, 0.35f, -1.65f);
+            barBg.enabled = barFill.enabled = fighting || hp < 1;
             float speed = fighting ? 9f : 4f;
             body.sprite = Art.Enemy(Mathf.Sin(t * speed) > 0 ? kind.a : kind.b);
             float sq = Mathf.Sin(t * (fighting ? 14f : 3f)) * (fighting ? 0.05f : 0.03f);
-            body.transform.localScale = new Vector3(baseScale * (1 + sq), baseScale * (1 - sq), 1);
+            float punch = 0;
+            if (roar >= 0) { roar += dt; punch = Mathf.Sin(Mathf.Clamp01(roar / 0.6f) * Mathf.PI) * 0.25f; if (roar > 0.6f) roar = -1; }
+            body.transform.localScale = new Vector3(baseScale * (1 + sq + punch), baseScale * (1 - sq + punch), 1);
             flash = Mathf.Max(0, flash - dt * 6f);
             shake = Mathf.Max(0, shake - dt * 2f);
             body.color = Color.Lerp(kind.tint, Color.white * 2f, flash);
