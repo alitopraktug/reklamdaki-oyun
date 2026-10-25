@@ -43,7 +43,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
   - Menüde günlük bonus: +50 altın, günde en çok 5 kez.
 - **Tek seferlik satın alma "Reklamsız + Destek"** (tüketilmeyen ürün, abonelik değil):
   - Ürün kimliği: `com.reklamdakioyun.app.destek` (App Store Connect ve Play Console'da aynı kimlikle açılmalı).
-  - Fiyat: **karar bekliyor** (öneri 29,99 TL). Oyunda fiyat mağazadan okunur, kodda sabit değil.
+  - Fiyat: **29,99 TL** (App Store Connect ve Play Console'da bu fiyat seçilmeli). Oyunda fiyat mağazadan okunur, kodda sabit değil.
   - Destekçi: ödüller reklam izlemeden gelir, reklam SDK'sı hiç başlatılmaz, menüde sarı kalp rozeti, bir kereye mahsus 300 altın.
   - Ayarlar → "Reklamsız + Destek" ekranında **"Satın alımları geri yükle"** düğmesi var (Apple bunu zorunlu tutuyor).
   - Destekçilik iCloud kaydına da yazılır, diğer cihazda da açılır.
@@ -109,7 +109,7 @@ Python için bir kez `pip install pillow` gerekir.
 ## Yayın öncesi kontrol listesi
 - [ ] Unity'de derleme ve tüm Doğrula testleri temiz (Pin, Run, Shoot, Sort, Bee, Party, Town, Cloud, Ayarlar, Destek)
 - [x] Satış modeli: ücretsiz + isteğe bağlı ödüllü reklam + tek seferlik "Reklamsız + Destek"
-- [ ] "Reklamsız + Destek" fiyatı (öneri 29,99 TL) ve iki mağazada `com.reklamdakioyun.app.destek` ürünü (tüketilmeyen)
+- [ ] İki mağazada 29,99 TL fiyatla `com.reklamdakioyun.app.destek` ürünü (tüketilmeyen)
 - [ ] LevelPlay hesabı: Android ve iOS uygulamasını ekle, app key ve ödüllü reklam birim kimliklerini `Assets/Scripts/Core/Ads.cs` → `AdsConfig` içine yaz (boş kalırsa o platformda reklam kapalı, ödüller yalnızca destekçiye görünür)
 - [ ] Unity'de **Ads Mediation → Network Manager** ile LevelPlay'in yerel SDK'sını ve istenen ağları kur (Mobile Dependency Resolver da kurulur), Android'de "Force Resolve"
 - [ ] Telefonda LevelPlay **Test Suite** ile deneme reklamı; ödülün reklam sonunda geldiğini kontrol et
