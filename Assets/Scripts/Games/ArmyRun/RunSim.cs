@@ -188,15 +188,30 @@ namespace RO.Run
             return sim;
         }
 
-        static RunSim Make(int level) => level < Defs.Length ? Defs[level]() : Generate(level);
+        static RunSim Make(int level)
+        {
+            if (level < Defs.Length) return Defs[level]();
+            if (level % 10 != 9) return Generate(level, 0);
+            // dev boss bölümü: bir önceki bölümün devinden en az 1.4 kat güçlü olan ilk düzen seçilir
+            int prev = Make(level - 1).bossMax;
+            RunSim best = null;
+            for (int salt = 0; salt < 40; salt++)
+            {
+                var g = Generate(level, salt);
+                if (g.bossMax >= prev * 1.4f) return g;
+                if (best == null || g.bossMax > best.bossMax) best = g;
+            }
+            return best;
+        }
 
         /// 9-20. bölümler: tohumdan üretilir. Üretici en iyi oyuncuyu adım adım takip eder;
         /// böylece her kapı o anki ordu büyüklüğüne göre anlamlı bir seçim olur ve dev, en iyi sonucun belli bir oranına ayarlanır.
-        static RunSim Generate(int level)
+        static RunSim Generate(int level, int salt)
         {
-            var r = new System.Random(level * 7349 + 11);
+            var r = new System.Random(level * 7349 + 11 + salt * 104729);
             int k = level - Defs.Length;                 // 0..11
-            float end = 74 + k * 4;
+            bool giant = level % 10 == 9;   // dev boss bölümü: daha uzun yol, daha büyük ordu, daha güçlü dev
+            float end = (74 + k * 4) * (giant ? 1.35f : 1f);
             int c = 3 + r.Next(5);
             int start = c;
             var items = new List<Item>();
@@ -232,7 +247,7 @@ namespace RO.Run
                     lastFull = true;
                 }
             }
-            float ratio = 0.6f + 0.26f * k / (Total - Defs.Length - 1f);   // 0.60 → 0.86, tavan
+            float ratio = 0.6f + 0.26f * k / (Total - Defs.Length - 1f) + (giant ? 0.05f : 0);   // 0.60 → 0.86 (+0.05 devde)
             int boss = Math.Max(20, (int)(c * ratio));
             return new RunSim(level, start, boss, end, items);
         }

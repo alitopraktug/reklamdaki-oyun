@@ -118,6 +118,20 @@ namespace RO.Town
             var sky = UI.Img(mask, Art.Gradient("villagesky", Art.Hex("#8ED0FF"), Art.Hex("#DDF3FF")), Color.white, "sky");
             sky.type = Image.Type.Simple;
             sky.rectTransform.Fill(0, 0, 1, 1);
+            // bulutlar: üst üste binen beyaz daireler, yavaşça süzülür
+            for (int c = 0; c < 3; c++)
+            {
+                var cloud = UI.Node(mask, "cloud").At(.18f + c * .32f, .88f - (c % 2) * .07f, .5f, .5f, 0, 0, 260, 110);
+                float[][] puffs = { new[] { -70f, -10, 90 }, new[] { 0f, 15, 120 }, new[] { 75f, -8, 95 }, new[] { 20f, -25, 110 } };
+                foreach (var pf in puffs)
+                {
+                    var d = UI.Img(cloud, Art.Dot(), new Color(1, 1, 1, .92f), "puff");
+                    d.raycastTarget = false;
+                    d.rectTransform.At(.5f, .5f, .5f, .5f, pf[0], pf[1], pf[2], pf[2]);
+                }
+                var fl = cloud.gameObject.AddComponent<Floaty>();
+                fl.amp = 8; fl.speed = .3f + c * .1f; fl.phase = c * 2;
+            }
             var hills = UI.Img(mask, Art.Bg("background_color_hills"), Color.white, "hills");
             hills.type = Image.Type.Simple;
             hills.preserveAspect = false;
@@ -135,7 +149,7 @@ namespace RO.Town
                 int id = i;
                 var p = Spots[i];
                 bool back = i < 4;
-                float size = back ? 230 : 270;
+                float size = back ? 300 : 340;
                 var btn = UI.Btn(mask, VillageArt.Building(i, 0), null, 0, Color.white, () => Select(id), false);
                 var rt = btn.GetComponent<RectTransform>();
                 rt.anchorMin = rt.anchorMax = p;

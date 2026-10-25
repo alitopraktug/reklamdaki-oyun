@@ -9,7 +9,7 @@ namespace RO
     public enum Att { NotNeeded = 0, NotDetermined = 1, Authorized = 2, Denied = 3 }
 
     /// İsteğe bağlı ödüller: kazanınca altını ikiye katla, kaybedince kaldığın yerden devam, menüde günlük bonus altın.
-    public enum Reward { DoubleCoins, Continue, Bonus }
+    public enum Reward { DoubleCoins, Continue, Bonus, Streak }
 
     /// Para kazanma kuralları. Oyunun tamamı ücretsiz; hiçbir bölüm ya da mod kilitli değil.
     /// Gelir iki yoldan gelir: isteğe bağlı ödüllü reklam ve tek seferlik "Reklamsız + Destek" satın alımı.
@@ -60,6 +60,7 @@ namespace RO
             {
                 case Reward.Continue: return !continueUsed;
                 case Reward.DoubleCoins: return !doubleUsed;
+                case Reward.Streak: return true;   // seri kurtarma: hakkı DailySim sayar
                 default: return BonusLeft(today) > 0;
             }
         }
@@ -73,6 +74,7 @@ namespace RO
             {
                 case Reward.Continue: continueUsed = true; return 0;
                 case Reward.DoubleCoins: doubleUsed = true; return Math.Max(0, winReward);
+                case Reward.Streak: return 0;
                 default:
                     if (today != bonusDay) { bonusDay = today; bonusUsed = 0; }
                     bonusUsed++;

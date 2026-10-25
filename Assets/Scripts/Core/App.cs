@@ -327,17 +327,20 @@ namespace RO
 
             // logo
             var logo = UI.Node(menuContent, "Logo");
-            UI.Size(logo, 330);
-            var l1 = UI.Stroke(UI.Drop(UI.Txt(logo, "REKLAMDAKİ", 132, Color.white, TextAnchor.UpperLeft), Art.Hex("#0B1D63"), 12), Art.Hex("#0B1D63"), 5);
+            UI.Size(logo, 230);
+            var l1 = UI.Stroke(UI.Drop(UI.Txt(logo, "REKLAMDAKİ", 96, Color.white, TextAnchor.UpperLeft), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
             l1.rectTransform.Fill(0, 0.45f, 1, 1);
-            var l2 = UI.Stroke(UI.Drop(UI.Txt(logo, "OYUN", 176, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#7A4A00"), 12), Art.Hex("#7A4A00"), 5);
+            var l2 = UI.Stroke(UI.Drop(UI.Txt(logo, "OYUN", 128, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#7A4A00"), 10), Art.Hex("#7A4A00"), 4);
             l2.rectTransform.Fill(0, 0, 1, 0.62f);
             var star = UI.Img(logo, Art.Tile("star"), Color.white);
-            star.rectTransform.At(1, 0, 1, 0, -20, 10, 200, 200);
+            star.rectTransform.At(1, 0, 1, 0, -20, 10, 150, 150);
             var fl = star.gameObject.AddComponent<Floaty>(); fl.spin = 12;
 
-            var sub = UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 40, UI.Soft, TextAnchor.UpperLeft, false);
-            UI.Size(sub, 110);
+            var sub = UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 34, UI.Soft, TextAnchor.UpperLeft, false);
+            UI.Size(sub, 60);
+
+            ContinueCard();
+            DailyStrip();
 
             SectionLabel("KASABAN");
             TownCard(Games.Find(g => g.id == "town"));
@@ -352,6 +355,72 @@ namespace RO
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var foot = UI.Txt(menuContent, cloudOn ? "İlerlemen bu cihazda ve " + CloudSync.I.store.Name + " üzerinde saklanır." : "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
             UI.Size(foot, 60);
+        }
+
+        /// "Devam et": en son oynanan oyunun sıradaki bölümüne tek dokunuş (ilk açılışta Pim Çek).
+        void ContinueCard()
+        {
+            var d = Games.Find(g => g.id == PlayerPrefs.GetString("lastGame", "pin") && g.levels > 0) ?? Games.Find(g => g.id == "pin");
+            int done = Save.Progress(d.id), next = Mathf.Min(done, d.levels - 1);
+            bool boss = BossView.IsGiant(next);
+            var b = UI.Btn(menuContent, Art.Ui(boss ? "Red" : "Yellow", "button_rectangle_depth_gradient"), null, 0, Color.white, () => StartGame(d, next));
+            UI.Size(b, 170);
+            b.gameObject.AddComponent<Breathe>();
+            var icon = UI.Img(b.transform, d.icon == "gun" ? Art.Gun(1) : Art.Load(d.icon), Color.white, "icon");
+            icon.rectTransform.At(0, .5f, 0, .5f, 30, 8, 120, 120);
+            var k = UI.Txt(b.transform, done >= d.levels ? "TEKRAR OYNA" : boss ? "BOSS SENİ BEKLİYOR" : "DEVAM ET", 30, boss ? Color.white : Art.Hex("#7A4A00"), TextAnchor.UpperLeft);
+            k.rectTransform.Fill(0, 0, 1, 1, 170, 90, 110, 22);
+            var t = UI.Txt(b.transform, d.title + " · Bölüm " + (next + 1), 52, boss ? Color.white : UI.Ink, TextAnchor.LowerLeft);
+            t.rectTransform.Fill(0, 0, 1, 1, 170, 34, 110, 60);
+            var play = UI.Img(b.transform, Art.Ui("Extra", boss ? "icon_play_light" : "icon_play_dark"), Color.white, "play");
+            play.rectTransform.At(1, .5f, 1, .5f, -36, 8, 70, 70);
+        }
+
+        /// 7 günlük giriş şeridi: geçmiş günler soluk, bugünkü kutu nefes alır; seri koptuysa reklamla kurtarılabilir.
+        void DailyStrip()
+        {
+            int today = Monetize.Today;
+            var daily = new DailySim(PlayerPrefs.GetInt("dailyDay", 0), PlayerPrefs.GetInt("dailyLast", -1));
+            void Persist() { PlayerPrefs.SetInt("dailyDay", daily.day); PlayerPrefs.SetInt("dailyLast", daily.lastClaim); PlayerPrefs.Save(); }
+            bool ready = daily.Ready(today);
+            int slot = ready ? daily.Slot(today) : (daily.day + DailySim.Rewards.Length - 1) % DailySim.Rewards.Length;
+
+            var card = UI.Panel(menuContent, "daily", Art.Hex("#2B3FA8"), Art.Hex("#1B2A7A"), Art.Hex("#0B1D63"));
+            UI.Size(card.transform.parent, 300);
+            string head = ready ? "GÜNLÜK ÖDÜL · " + (slot + 1) + ". gün" : "Yarın " + (daily.day + 1) + ". gün: +" + DailySim.Rewards[daily.day] + " altın";
+            var h = UI.Txt(card.transform, head, 36, UI.Sun, TextAnchor.UpperLeft);
+            h.rectTransform.Fill(0, 1, 1, 1, 30, -70, 30, 20);
+            var row = UI.Node(card.transform, "days").Fill(0, 0, 1, 1, 24, 24, 24, 84);
+            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 10; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            for (int i = 0; i < DailySim.Rewards.Length; i++)
+            {
+                bool past = i < slot || (!ready && i == slot), now = ready && i == slot, big = i == DailySim.Rewards.Length - 1;
+                var box = UI.Btn(row, Art.RoundRect(now ? "daynow" : past ? "daypast" : "dayfut", 96, 128, 30,
+                    Art.Hex(now ? "#FFE27A" : past ? "#3B4A8E" : big ? "#B84DFF" : "#3F5BD0"), Art.Hex(now ? "#F0A800" : past ? "#2E3A70" : big ? "#7A2BD6" : "#2B43A8"), Art.Hex("#0B1D63"), 4),
+                    null, 0, Color.white, () =>
+                    {
+                        if (!now) return;
+                        int got = daily.Claim(today);
+                        Persist();
+                        Save.Coins += got;
+                        Sfx.Play("magic"); Toast.Show((slot + 1) + ". gün ödülü: +" + got + " altın!");
+                        Confetti.Burst(Canvas.transform, slot == DailySim.Rewards.Length - 1 ? 160 : 70);
+                        RefreshMenu();
+                    }, false);
+                if (now) box.gameObject.AddComponent<Breathe>();
+                var coin = UI.Img(box.transform, Art.Tile(big ? "gem_yellow" : "hud_coin"), past ? new Color(1, 1, 1, .35f) : Color.white, "c");
+                coin.rectTransform.At(.5f, 1, .5f, 1, 0, -14, 64, 64);
+                var a = UI.Txt(box.transform, past ? "Alındı" : "+" + DailySim.Rewards[i], past ? 22 : 30, now ? UI.Ink : Color.white, TextAnchor.LowerCenter);
+                a.rectTransform.Fill(0, 0, 1, 1, 0, 14, 0, 0);
+            }
+            // seri koptuysa: reklamla (destekçiye reklamsız) kurtar
+            if (ready && daily.Broken(today) && daily.day > 0 && Monetize.I.CanOffer(Reward.Streak))
+            {
+                var save = UI.Btn(card.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), (Monetize.I.sim.NeedsAd ? "Reklamla " : "") + "seriyi kurtar (" + (daily.day + 1) + ". gün)", 28, UI.Ink,
+                    () => Monetize.I.Offer(Reward.Streak, 0, _ => { daily.Save(today); Persist(); Toast.Show("Serin kurtarıldı!"); RefreshMenu(); }));
+                save.GetComponent<RectTransform>().At(1, 1, 1, 1, -20, -14, 420, 64);
+            }
         }
 
         void SectionLabel(string s)
@@ -417,10 +486,29 @@ namespace RO
             var fill = UI.Img(fillHost, Art.RoundRect("barfill", 64, 32, 12, Art.Hex("#FFE27A"), Art.Hex("#F0A800"), Color.clear, 0), Color.white, "fill");
             fill.rectTransform.Fill(0, 0, Mathf.Clamp01(done / (float)d.levels), 1);
             int stars = Save.TotalStars(d.id, d.levels);
-            var starIcon = UI.Img(strip.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
-            starIcon.rectTransform.At(1, .5f, 1, .5f, -360, 0, 46, 46);
-            var st = UI.Txt(strip.transform, stars + "/" + d.levels * 3, 32, UI.Sun, TextAnchor.MiddleLeft);
-            st.rectTransform.At(1, .5f, 0, .5f, -332, 0, 120, 50);
+            // yıldız sandığı: her 15 yıldızda 100 altın; hazırsa düğme, değilse ilerleme
+            int opened = PlayerPrefs.GetInt("chest_" + d.id, 0);
+            if (StarChest.Ready(stars, opened))
+            {
+                var chest = UI.Btn(strip.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Sandık +" + StarChest.Reward, 30, UI.Ink, () =>
+                {
+                    PlayerPrefs.SetInt("chest_" + d.id, opened + 1);
+                    Save.Coins += StarChest.Reward;
+                    Sfx.Play("magic"); Toast.Show(d.title + " yıldız sandığı: +" + StarChest.Reward + " altın!");
+                    Confetti.Burst(Canvas.transform, 80);
+                    RefreshMenu();
+                });
+                chest.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -224, 2, 200, 76);
+                chest.gameObject.AddComponent<Breathe>();
+            }
+            else
+            {
+                var starIcon = UI.Img(strip.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
+                starIcon.rectTransform.At(1, .5f, 1, .5f, -360, 0, 46, 46);
+                int toNext = StarChest.Every - (stars - opened * StarChest.Every);
+                var st = UI.Txt(strip.transform, stars + "/" + d.levels * 3 + "\nsandığa " + toNext, 24, UI.Sun, TextAnchor.MiddleLeft);
+                st.rectTransform.At(1, .5f, 0, .5f, -332, 0, 120, 70);
+            }
             var lv = UI.Btn(strip.transform, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Bölümler", 32, Color.white, () => LevelSelect.Show(Canvas.transform, d));
             lv.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -10, 2, 200, 76);
         }
@@ -466,7 +554,7 @@ namespace RO
             if (alerts > 0)
             {
                 var badge = UI.Img(go.transform, Art.RoundRect("badge", 64, 64, 32, UI.Red, Art.Hex("#C8302A"), Color.white, 4), Color.white, "badge");
-                badge.rectTransform.At(0, 1, .5f, .5f, 10, -8, 60, 60);
+                badge.rectTransform.At(1, 1, .5f, .5f, -6, -6, 60, 60);
                 var bt = UI.Txt(badge.transform, alerts.ToString(), 32, Color.white);
                 bt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
             }
@@ -599,6 +687,7 @@ namespace RO
             menu.gameObject.SetActive(false);
             curDef = d;
             curLevel = level;
+            if (d.levels > 0) { PlayerPrefs.SetString("lastGame", d.id); PlayerPrefs.Save(); }
             Monetize.I.LevelStarted();
             current = d.create();
             current.Begin(level);
@@ -775,13 +864,16 @@ namespace RO
                     s.rectTransform.At(.5f, 1, .5f, .5f, (i - 1) * 210, i == 1 ? 20 : -20, size, size);
                     s.gameObject.AddComponent<Pop>().delay = 0.25f + i * 0.15f;
                 }
+                // konfeti kartın arkasında kalsın, başlığı kapatmasın
                 Confetti.Burst(Canvas.transform);
+                resultRoot.SetAsLastSibling();
             }
 
             var t = UI.Stroke(UI.Drop(UI.Txt(panel.transform, title, 104, win ? UI.Sun : UI.Red), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
             t.rectTransform.Fill(0, 1, 1, 1, 30, win ? -330 : -230, 30, win ? 180 : 70);
             // "DEV Balçık Kral yenildi!" gibi uzun başlıklar tek satıra sığsın
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 48; t.resizeTextMaxSize = 104;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 40; t.resizeTextMaxSize = 104;
+            t.verticalOverflow = VerticalWrapMode.Truncate;   // best fit yalnızca taşma kesilince küçültür
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var m = UI.Txt(panel.transform, msg, 44, Color.white, TextAnchor.UpperCenter, false);
             m.rectTransform.Fill(0, 1, 1, 1, 70, win ? -560 : -460, 70, win ? 350 : 250);

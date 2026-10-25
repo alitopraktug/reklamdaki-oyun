@@ -166,7 +166,8 @@ namespace RO.Cars
                         var si = UI.Img(row.transform, Art.Ui("Yellow", k < g.stars[e.id] ? "star" : "star_outline"), k < g.stars[e.id] ? Color.white : new Color(1, 1, 1, .3f), "s");
                         si.rectTransform.At(1, .5f, 1, .5f, -230 + k * 48, 26, 46, 46);
                     }
-                    var rw = UI.Txt(row.transform, can ? "+" + e.reward + " altın" : "Kilitli", 30, can ? UI.Sun : new Color(1, 1, 1, .4f), TextAnchor.MiddleRight);
+                    string lockText = !g.DistrictOpen(e.district) ? GarageSim.DistrictStars[e.district] + " yıldız gerekli" : "Öncekini bitir";
+                    var rw = UI.Txt(row.transform, can ? "+" + e.reward + " altın" : lockText, 30, can ? UI.Sun : new Color(1, 1, 1, .45f), TextAnchor.MiddleRight);
                     rw.rectTransform.At(1, .5f, 1, .5f, -30, -30, 260, 44);
                 }
             }
@@ -269,6 +270,14 @@ namespace RO.Cars
         readonly List<RectTransform> dashes = new List<RectTransform>();
         readonly List<Image> pool = new List<Image>();
         readonly List<Image> rivalImgs = new List<Image>();
+        readonly List<(Image img, int side, float phase)> deco = new List<(Image, int, float)>();
+        readonly List<RectTransform> speedLines = new List<RectTransform>();
+        static readonly string[][] DistrictDeco =
+        {
+            new[] { "bush", "fence", "sign", "bush", "grass" },
+            new[] { "cactus", "rock", "cactus", "sign", "rock" },
+            new[] { "mushroom_red", "bush", "rock", "mushroom_brown", "grass_purple" },
+        };
         Image policeA, policeB;
         Text hudTop, hudTag, countText, actionLabel;
         RectTransform progressFill, resultRoot;
@@ -285,7 +294,7 @@ namespace RO.Cars
         {
             current = e;
             if (root) Destroy(root.gameObject);
-            dashes.Clear(); pool.Clear(); rivalImgs.Clear(); resultShown = false;
+            dashes.Clear(); pool.Clear(); rivalImgs.Clear(); deco.Clear(); speedLines.Clear(); resultShown = false;
             race = new RaceSim(e, g, Random.Range(1, int.MaxValue));
             race.Sound += OnSound;
             Monetize.I.LevelStarted();
@@ -307,6 +316,13 @@ namespace RO.Cars
             var side = UI.Img(root, Art.Pixel(), Art.Hex(DistrictSide[e.district]), "side");
             side.rectTransform.Fill(0, 0, 1, 1);
             side.raycastTarget = false;
+            var names = DistrictDeco[e.district];
+            for (int k = 0; k < 16; k++)
+            {
+                var im = UI.Img(root, Art.Tile(names[k % names.Length]), Color.white, "deco");
+                im.raycastTarget = false;
+                deco.Add((im, k % 2 == 0 ? -1 : 1, k * 0.137f));
+            }
             var edge = UI.Img(root, Art.RoundRect("roadedge", 64, 64, 8, Color.white, Color.white, Color.clear, 0), new Color(1, 1, 1, .9f), "edge");
             edge.rectTransform.Fill(.13f, -.05f, .87f, 1.05f);
             edge.raycastTarget = false;
@@ -348,6 +364,12 @@ namespace RO.Cars
                 policeA = UI.Img(road, PoliceSprite(), Color.white, "police"); policeA.preserveAspect = true; policeA.raycastTarget = false;
                 policeB = UI.Img(road, PoliceSprite(), Color.white, "police"); policeB.preserveAspect = true; policeB.raycastTarget = false;
             }
+            for (int k = 0; k < 10; k++)
+            {
+                var sl = UI.Img(road, Art.Pixel(), new Color(1, 1, 1, .5f), "speed");
+                sl.raycastTarget = false;
+                speedLines.Add(sl.rectTransform);
+            }
             var pc = UI.Img(road, Party.CarGame.CarSprite(CarColor(g.car)), Color.white, "player");
             pc.preserveAspect = true; pc.raycastTarget = false;
             playerCar = pc.rectTransform;
@@ -372,9 +394,11 @@ namespace RO.Cars
             hudTag.rectTransform.Fill(0, .55f, 1, .66f);
             countText = UI.Stroke(UI.Txt(root, "", 220, Color.white), new Color(0, 0, 0, .5f), 6);
             countText.rectTransform.Fill(0, .4f, 1, .62f);
-            var rule = UI.Txt(root, GarageSim.ModeRules[(int)e.mode], 34, Color.white, TextAnchor.UpperCenter, false);
-            rule.rectTransform.Fill(0, .3f, 1, .4f, 60, 0, 60, 0);
-            rule.gameObject.AddComponent<Overlay>().life = 3.4f;
+            var ruleCard = UI.Img(root, Art.RoundRect("rulecard", 128, 96, 40, Art.Hex("#14246E"), Art.Hex("#0B1A55"), Color.white, 5), new Color(1, 1, 1, .95f), "rule");
+            ruleCard.rectTransform.Fill(0, .26f, 1, .4f, 60, 0, 60, 0);
+            var rule = UI.Txt(ruleCard.transform, GarageSim.ModeRules[(int)e.mode], 38, Color.white, TextAnchor.MiddleCenter, false);
+            rule.rectTransform.Fill(0, 0, 1, 1, 34, 14, 34, 14);
+            ruleCard.gameObject.AddComponent<Overlay>().life = 3.6f;
 
             // eylem düğmesi: nitro / vites / fren
             if (e.mode != Mode.Coins)
@@ -452,7 +476,7 @@ namespace RO.Cars
         {
             var rr = road.rect;
             float laneW = rr.width / RaceSim.Lanes;
-            float carW = laneW * .62f, carH = carW * 1.75f;
+            float carW = laneW * .78f, carH = carW * 1.75f;
             float playerY = rr.height * .2f;
             float Y(float dz) => playerY + dz / View * rr.height;
             float LX(float lane) => laneW * (lane + .5f) - rr.width / 2;
@@ -535,6 +559,31 @@ namespace RO.Cars
             }
             playerCar.SetAsLastSibling();
 
+            // kenar süsleri yol hızında aşağı akar; park ve drag'de daha yavaş
+            var full = root.rect;
+            float sideW = full.width * .145f;
+            float flow = race.mode == Mode.Park ? race.parkPos * 4f : race.z / 70f;
+            foreach (var (img, side, ph) in deco)
+            {
+                float u = Mathf.Repeat(ph * 8f - flow, 1.1f) - .05f;
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(side < 0 ? 0 : 1, 0);
+                float sz = sideW * (0.75f + (ph * 7 % 1) * 0.35f);
+                rt.sizeDelta = new Vector2(sz, sz);
+                rt.anchoredPosition = new Vector2(side * -sideW * .5f + side * (ph * 31 % 1 - .5f) * sideW * .3f, (1 - u) * full.height);
+            }
+            for (int k = 0; k < speedLines.Count; k++)
+            {
+                var sl = speedLines[k];
+                bool on = race.Boosting && race.state == RState.Run;
+                sl.gameObject.SetActive(on);
+                if (!on) continue;
+                float u = Mathf.Repeat(k * .31f - race.t * 3.5f, 1f);
+                sl.anchorMin = sl.anchorMax = new Vector2(0, 0);
+                sl.sizeDelta = new Vector2(6, rr.height * .12f);
+                sl.anchoredPosition = new Vector2(rr.width * ((k * .37f) % 1f), u * rr.height);
+            }
+
             var fin = road.Find("finish") as RectTransform;
             if (fin != null)
             {
@@ -586,7 +635,8 @@ namespace RO.Cars
             bool win = race.stars > 0;
             var t = UI.Stroke(UI.Drop(UI.Txt(panel.transform, win ? "Harika!" : "Olmadı!", 100, win ? UI.Sun : UI.Red), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
             t.rectTransform.Fill(0, 1, 1, 1, 30, -320, 30, 180);
-            var m = UI.Txt(panel.transform, race.result + (got > 0 ? "\n+" + got + " altın" : ""), 44, Color.white, TextAnchor.UpperCenter, false);
+            string hint = win ? "" : "\n" + LoseHint();
+            var m = UI.Txt(panel.transform, race.result + (got > 0 ? "\n+" + got + " altın" : "") + hint, 40, Color.white, TextAnchor.UpperCenter, false);
             m.rectTransform.Fill(0, 1, 1, 1, 60, -560, 60, 340);
             var row = UI.Node(panel.transform, "b").Fill(0, 0, 1, 0, 60, 70, 60, -170);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -601,6 +651,24 @@ namespace RO.Cars
                 if (hasNext) StartRace(GarageSim.Events[next]); else { garageTab = false; ShowHub(); }
             });
             if (win) Confetti.Burst(App.I.Canvas.transform);
+        }
+
+        /// Kaybedince somut bir sonraki adım: alınabilecek en ucuz geliştirme ya da yarışa göre ipucu.
+        string ModeHint() => current.mode switch
+        {
+            Mode.Drag => "İpucu: vitesi ibre yeşildeyken at.",
+            Mode.Park => "İpucu: araba hızlanır, beklediğinden erken fren yap.",
+            Mode.Chase => "İpucu: trafiğe çarpma, nitroyu polis yaklaşınca kullan.",
+            Mode.Coins => "İpucu: altınların olduğu şeritte kal, kırmızı kutulardan kaç.",
+            _ => "İpucu: mavi nitroları topla ve düzlükte kullan.",
+        };
+
+        string LoseHint()
+        {
+            int best = -1, bestCost = int.MaxValue;
+            for (int p = 0; p < 3; p++) { int c = g.PartCost(p); if (c > 0 && c <= g.coins && c < bestCost) { best = p; bestCost = c; } }
+            if (best >= 0) return "Garaj: " + GarageSim.PartNames[best] + " +1 = " + bestCost + " altın";
+            return ModeHint();
         }
 
         void OnDestroy() { if (resultRoot) Destroy(resultRoot.gameObject); }

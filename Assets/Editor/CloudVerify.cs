@@ -51,7 +51,7 @@ public static class CloudVerify
         // gerçek oyun anahtarları paketin içinde mi
         int keys = 0;
         foreach (var _ in SaveSnapshot.IntKeys()) keys++;
-        Check($"all game keys tracked ({keys} int keys + town)", keys == 5 + 5 * (SaveSnapshot.MaxLevels + 1));
+        Check($"all game keys tracked ({keys} int keys + town)", keys == 7 + 5 * (SaveSnapshot.MaxLevels + 2));
 
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());

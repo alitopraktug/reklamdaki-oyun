@@ -378,17 +378,31 @@ namespace RO.Shoot
 
         public const int Total = 30;
         public static int Count => Total;
-        public static ShootSim Create(int level) => level < Defs.Length ? Defs[level]() : Generate(level);
+        public static ShootSim Create(int level)
+        {
+            if (level < Defs.Length) return Defs[level]();
+            if (level % 10 != 9) return Generate(level, 0);
+            // dev boss bölümü: bir önceki bölümün bossundan en az 1.4 kat güçlü olan ilk düzen seçilir
+            int prev = Create(level - 1).bossMax;
+            ShootSim best = null;
+            for (int salt = 0; salt < 40; salt++)
+            {
+                var g = Generate(level, salt);
+                if (g.bossMax >= prev * 1.4f) return g;
+                if (best == null || g.bossMax > best.bossMax) best = g;
+            }
+            return best;
+        }
 
         /// 7-20. bölümler: tohumdan üretilir. Engellerin canı ölçeklenir; boss'un canı, otomatik pilotun
         /// boss'a verebildiği hasarın bir oranına ayarlanır. Pilot canlı çıkamazsa engeller yumuşatılıp yeniden denenir.
-        static ShootSim Generate(int level)
+        static ShootSim Generate(int level, int salt)
         {
             int k = level - Defs.Length;          // 0..13
             float hpScale = 1f;
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                var probe = Layout(level, k, hpScale, 1_000_000);
+                var probe = Layout(level, k, hpScale, 1_000_000, salt);
                 probe.Begin();
                 float px = 0;
                 int startHp = probe.bossHp;
@@ -401,20 +415,20 @@ namespace RO.Shoot
                 if (probe.hearts >= 2)
                 {
                     int dealt = startHp - probe.bossHp;
-                    float ratio = 0.55f + 0.27f * k / (Total - Defs.Length - 1f);   // 0.55 → 0.82, tavan
-                    return Layout(level, k, hpScale, Math.Max(40, (int)(dealt * ratio)));
+                    float ratio = 0.55f + 0.27f * k / (Total - Defs.Length - 1f) + (level % 10 == 9 ? 0.05f : 0);   // 0.55 → 0.82 (+0.05 devde)
+                    return Layout(level, k, hpScale, Math.Max(40, (int)(dealt * ratio)), salt);
                 }
                 hpScale *= 0.8f;
             }
-            return Layout(level, k, hpScale, 200);
+            return Layout(level, k, hpScale, 200, salt);
         }
 
-        static ShootSim Layout(int level, int k, float hpScale, int bossHp)
+        static ShootSim Layout(int level, int k, float hpScale, int bossHp, int salt)
         {
-            var r = new Random(level * 9173 + 5);
+            var r = new Random(level * 9173 + 5 + salt * 104729);
             var l = new List<Ent>();
             int H(float v) => Math.Max(2, (int)Math.Round(v * hpScale));
-            float end = 104 + Math.Min(k, 16) * 4;
+            float end = (104 + Math.Min(k, 16) * 4) * (level % 10 == 9 ? 1.35f : 1f);   // dev boss bölümü daha uzun
             int weaponsGiven = 0;
             Stat RandStat() => (Stat)r.Next(3);
             float z = 10;

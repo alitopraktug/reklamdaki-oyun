@@ -58,7 +58,30 @@ public static class SettingsVerify
         bool spritesOk = kinds.All(k => Resources.Load<Sprite>("Art/Enemies/" + k.rest) != null && Resources.Load<Sprite>("Art/Enemies/" + k.a) != null && Resources.Load<Sprite>("Art/Enemies/" + k.b) != null);
         Check($"every boss has pictures and a name ({kinds.Select(k => k.name).Distinct().Count()} bosses)", spritesOk && kinds.All(k => k.name.Length > 2));
         Check("each world has its own boss family", kinds[9].name != kinds[19].name && kinds[19].name != kinds[29].name);
+        // dev bosslar bir önceki bölümün bossundan belirgin güçlü (en az 1.4 kat)
+        foreach (int lv in new[] { 9, 19, 29 })
+        {
+            int rp = RO.Run.RunLevels.Create(lv - 1).bossMax, rg = RO.Run.RunLevels.Create(lv).bossMax;
+            int sp = RO.Shoot.ShootLevels.Create(lv - 1).bossMax, sg = RO.Shoot.ShootLevels.Create(lv).bossMax;
+            Check($"giant boss {lv + 1} stronger: army {rp}->{rg}, gun {sp}->{sg}", rg >= rp * 1.4f && sg >= sp * 1.4f);
+        }
         Check("car world: last race of each district is a boss", Enumerable.Range(0, RO.Cars.GarageSim.Events.Length).Where(RO.Cars.GarageSim.IsBoss).SequenceEqual(new[] { 4, 9, 14 }));
+
+        // 7 günlük giriş serisi
+        var dl = new DailySim(0, -1);
+        int tot = 0;
+        for (int d = 100; d < 107; d++) tot += dl.Claim(d);
+        Check($"7 days in a row pay {tot}", tot == DailySim.Rewards.Sum() && dl.day == 0 && !dl.Ready(106) && dl.Claim(106) == 0);
+        dl = new DailySim(0, -1); dl.Claim(200); dl.Claim(201); dl.Claim(202);
+        Check("missing a day restarts the streak", dl.Broken(204) && dl.Slot(204) == 0 && dl.Claim(204) == DailySim.Rewards[0]);
+        dl = new DailySim(0, -1); dl.Claim(300); dl.Claim(301);
+        Check("streak can be saved once broken", dl.Save(303) && !dl.Broken(303) && dl.Claim(303) == DailySim.Rewards[2] && !dl.Save(303));
+        Check("first launch is not a broken streak", !new DailySim(0, -1).Broken(5000));
+        Check("daily keys go to the cloud", SaveSnapshot.IntKeys().Contains("dailyDay") && SaveSnapshot.IntKeys().Contains("dailyLast"));
+        // yıldız sandığı
+        Check("star chest every 15 stars", !StarChest.Ready(14, 0) && StarChest.Ready(15, 0) && !StarChest.Ready(29, 1) && StarChest.Ready(30, 1) && StarChest.Earned(90) == 6);
+        Check("chest progress bar", Mathf.Approximately(StarChest.Progress(20, 1), 5 / 15f) && StarChest.Progress(15, 0) == 1);
+        Check("opened chests never go back in the cloud", SaveSnapshot.IsMonotonic("chest_pin") && SaveSnapshot.IntKeys().Contains("chest_bee"));
 
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
