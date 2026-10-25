@@ -35,7 +35,7 @@ namespace RO.Bee
                 if (t - lastHitSfx > 0.07f) { lastHitSfx = t; Sfx.Play("bump", 0.18f, Random.Range(1.5f, 2f)); }
             };
 
-            App.I.SetBackground(Theme.Get(level).sky, Art.Hex("#F2FAFF"));
+            App.I.SetBackground(Theme.Get(level).sky, Color.Lerp(Theme.Get(level).sky, Color.white, 0.2f));
             hud = App.I.ShowHud("Arı Kalkanı · Bölüm " + (level + 1), "Parmağınla tek bir çizgi çiz, kahramanı koru.");
             tip = App.I.ShowTip(hud, "Kahramanı korumak için çiz!");
             root = new GameObject("BeeWorld").transform;

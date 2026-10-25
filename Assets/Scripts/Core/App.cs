@@ -123,8 +123,9 @@ namespace RO
             Games.Add(new GameDef { id = "shoot", title = "Silahşör", desc = "Koş, ateş et, kapılarla güçlen. Sandıkları kır, yeni silah kap.", icon = "gun", levels = Shoot.ShootLevels.Count, ready = true, create = () => new GameObject("ShootGame").AddComponent<Shoot.ShootGame>() });
             Games.Add(new GameDef { id = "sort", title = "Renkli Su", desc = "Suları dök, her tüpte tek renk kalsın.", icon = "Tiles/gem_blue", levels = Sort.SortSim.Count, ready = true, create = () => new GameObject("SortGame").AddComponent<Sort.SortGame>() });
             Games.Add(new GameDef { id = "bee", title = "Arı Kalkanı", desc = "Bir çizgi çiz, kahramanı arılardan koru.", icon = "Enemies/bee_a", levels = Bee.BeeLevels.Count, ready = true, create = () => new GameObject("BeeGame").AddComponent<Bee.BeeGame>() });
-            Games.Add(new GameDef { id = "town", title = "Kasabanı Kur", desc = "Altınlarınla blok blok kasabanı inşa et. Görevleri bitir, yeni sakinler gelsin.", icon = "Tiles/bricks_brown", levels = 0, ready = true, create = () => new GameObject("TownGame").AddComponent<Town.TownGame>() });
-            Games.Add(new GameDef { id = "party", title = "Parti Modu", desc = "Aynı telefonda 2–4 kişi: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı.", icon = "Tiles/hud_player_pink", levels = 0, ready = true, create = () => new GameObject("PartyGame").AddComponent<Party.PartyGame>() });
+            Games.Add(new GameDef { id = "town", title = "Kasabam", desc = "Kazandığın altınla bina kur ve geliştir. Binalar sen yokken de altın biriktirir.", icon = "Tiles/bricks_brown", levels = 0, ready = true, create = () => new GameObject("TownGame").AddComponent<Town.TownGame>() });
+            Games.Add(new GameDef { id = "cars", title = "Araba Dünyası", desc = "15 yarış, 5 yarış türü. Kazan, garajda yeni araba al, motoru geliştir, boyasını seç.", icon = "car", levels = 0, ready = true, create = () => new GameObject("CarWorld").AddComponent<Cars.CarWorldGame>() });
+            Games.Add(new GameDef { id = "party", title = "Parti Modu", desc = "Aynı telefonda 2–4 kişi: refleks oyunları ve arabalı yarışlar.", icon = "Tiles/hud_player_pink", levels = 0, ready = true, create = () => new GameObject("PartyGame").AddComponent<Party.PartyGame>() });
         }
 
         public void SetBackground(Color top, Color bottom)
@@ -300,6 +301,19 @@ namespace RO
             var heart = UI.Img(heartBtn.transform, Art.Tile("heart"), Color.white, "heart");
             heart.rectTransform.Fill(0, 0, 1, 1, 18, 24, 18, 12);
 
+            // tek dokunuşla ses: müziği ve efektleri birlikte kapatır/açar (ayrıntısı Ayarlar'da)
+            bool soundOn = RO.Settings.Music || RO.Settings.Sound;
+            var mute = UI.Btn(top, Art.Ui(soundOn ? "Blue" : "Grey", "button_square_depth_gradient"), null, 0, Color.white, () =>
+            {
+                bool on = !(RO.Settings.Music || RO.Settings.Sound);
+                RO.Settings.Music = on;
+                RO.Settings.Sound = on;
+                RefreshMenu();
+            });
+            mute.GetComponent<RectTransform>().At(0, .5f, 0, .5f, 260, 0, 110, 110);
+            var spk = UI.Img(mute.transform, Art.Speaker(soundOn), Color.white, "speaker");
+            spk.rectTransform.Fill(0, 0, 1, 1, 20, 26, 20, 14);
+
             // günlük bonus altın: reklamla ya da destekçiye reklamsız
             if (Monetize.I.CanOffer(Reward.Bonus))
             {
@@ -327,10 +341,13 @@ namespace RO
 
             SectionLabel("KASABAN");
             TownCard(Games.Find(g => g.id == "town"));
+            SectionLabel("ARABA DÜNYASI");
+            CarsCard(Games.Find(g => g.id == "cars"));
             SectionLabel("TEK KİŞİLİK");
-            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
+            foreach (var d in Games) if (d.id != "party" && d.id != "town" && d.id != "cars") GameCard(d);
             SectionLabel("ARKADAŞLARLA");
             GameCard(Games.Find(g => g.id == "party"));
+            TabuCard(Games.Find(g => g.id == "party"));
 
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var foot = UI.Txt(menuContent, cloudOn ? "İlerlemen bu cihazda ve " + CloudSync.I.store.Name + " üzerinde saklanır." : "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
@@ -346,10 +363,10 @@ namespace RO
         void GameCard(GameDef d)
         {
             bool party = d.id == "party";
-            int rows = d.ready && !party ? Mathf.CeilToInt(d.levels / 7f) : 0;
-            float h = party ? 270 + 130 + 3 * 150 : d.ready ? 270 + rows * 136 : 250;
+            float h = party ? 270 + 130 + 6 * 150 + 80 : d.ready ? 380 : 250;
+            var (top, bottom, border) = CardColors(d.id);
             var card = d.ready
-                ? UI.Panel(menuContent, "card_" + d.id, Art.Hex("#3F82FF"), Art.Hex("#2552D8"), Art.Hex("#0B1D63"))
+                ? UI.Panel(menuContent, "card_" + d.id, top, bottom, border)
                 : UI.Panel(menuContent, "card_" + d.id, Art.Hex("#E9EEFA"), Art.Hex("#C9D2E8"), Art.Hex("#55607F"));
             UI.Size(card.transform.parent, h);
 
@@ -382,41 +399,42 @@ namespace RO
             // ana eylem: kaldığın yerden devam
             title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 300, 38);
             desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 300, 114);
-            var play = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), done >= d.levels ? "Tekrar" : "Bölüm " + (next + 1), 40, UI.Ink, () => StartGame(d, next));
-            play.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -120, 260, 100);
+            var play = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), done >= d.levels ? "Tekrar" : "Bölüm " + (next + 1), 42, UI.Ink, () => StartGame(d, next));
+            play.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -40, 270, 116);
             play.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 10, 18, 64, 4);
             var arrow = UI.Img(play.transform, Art.Ui("Extra", "icon_play_dark"), Color.white);
             arrow.rectTransform.At(1, .5f, 1, .5f, -18, 6, 46, 46);
             play.gameObject.AddComponent<Breathe>();
-            int stars = Save.TotalStars(d.id, d.levels);
-            var starIcon = UI.Img(card.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
-            starIcon.rectTransform.At(1, 1, 1, 1, -200, -232, 44, 44);
-            var st = UI.Txt(card.transform, stars + " / " + d.levels * 3, 34, UI.Sun, TextAnchor.MiddleLeft);
-            st.rectTransform.At(1, 1, 0, 1, -194, -230, 170, 48);
 
-            var grid = UI.Node(card.transform, "Levels").Fill(0, 0, 1, 0, 34, 36, 30, -rows * 136);
-            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
-            gl.cellSize = new Vector2(118, 118);
-            gl.spacing = new Vector2(16, 18);
-            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            gl.constraintCount = 7;
-            for (int i = 0; i < d.levels; i++)
+            // alt şerit: dünya, ilerleme çubuğu, yıldız ve bölüm seçimi
+            var strip = UI.Img(card.transform, Art.RoundRect("cardstrip", 128, 64, 30, new Color(0, 0, 0, .22f), new Color(0, 0, 0, .22f), Color.clear, 0), Color.white, "strip");
+            strip.rectTransform.Fill(0, 0, 1, 0, 30, 30, 30, -120);
+            var world = UI.Txt(strip.transform, Theme.Get(next).name + " · " + Mathf.Min(done, d.levels) + "/" + d.levels, 32, Color.white, TextAnchor.UpperLeft);
+            world.rectTransform.Fill(0, 0, 1, 1, 30, 0, 330, 14);
+            var barBg = UI.Img(strip.transform, Art.RoundRect("barbg", 64, 32, 16, Art.Hex("#06123F"), Art.Hex("#06123F"), Color.clear, 0), Color.white, "bar");
+            barBg.rectTransform.Fill(0, 0, 1, 0, 30, 18, 400, -40);
+            var fillHost = UI.Node(barBg.transform, "fillhost").Fill(0, 0, 1, 1, 4, 4, 4, 4);
+            var fill = UI.Img(fillHost, Art.RoundRect("barfill", 64, 32, 12, Art.Hex("#FFE27A"), Art.Hex("#F0A800"), Color.clear, 0), Color.white, "fill");
+            fill.rectTransform.Fill(0, 0, Mathf.Clamp01(done / (float)d.levels), 1);
+            int stars = Save.TotalStars(d.id, d.levels);
+            var starIcon = UI.Img(strip.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
+            starIcon.rectTransform.At(1, .5f, 1, .5f, -360, 0, 46, 46);
+            var st = UI.Txt(strip.transform, stars + "/" + d.levels * 3, 32, UI.Sun, TextAnchor.MiddleLeft);
+            st.rectTransform.At(1, .5f, 0, .5f, -332, 0, 120, 50);
+            var lv = UI.Btn(strip.transform, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Bölümler", 32, Color.white, () => LevelSelect.Show(Canvas.transform, d));
+            lv.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -10, 2, 200, 76);
+        }
+
+        static (Color, Color, Color) CardColors(string id)
+        {
+            switch (id)
             {
-                int lv = i;
-                bool isDone = i < done, locked = i > done;
-                var spr = Art.Ui(locked ? "Grey" : isDone ? "Green" : "Yellow", "button_round_depth_gradient");
-                var b = UI.Btn(grid, spr, (i + 1).ToString(), 48, locked ? new Color(0, 0, 0, .3f) : UI.Ink, () => StartGame(d, lv));
-                b.interactable = !locked;
-                b.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 6, 30, 6, 0);
-                if (isDone)
-                {
-                    int s = Save.Stars(d.id, i);
-                    for (int k = 0; k < 3; k++)
-                    {
-                        var si = UI.Img(b.transform, Art.Ui("Yellow", k < s ? "star" : "star_outline"), k < s ? Color.white : new Color(0.1f, 0.25f, 0.1f, 0.5f), "s");
-                        si.rectTransform.At(.5f, 0, .5f, 0, (k - 1) * 30, 24, 30, 30);
-                    }
-                }
+                case "pin": return (Art.Hex("#FF9A4A"), Art.Hex("#E8612E"), Art.Hex("#6B2210"));
+                case "run": return (Art.Hex("#45C4FF"), Art.Hex("#1F8FE0"), Art.Hex("#0B3A73"));
+                case "shoot": return (Art.Hex("#9B7BFF"), Art.Hex("#6A47E0"), Art.Hex("#2A1673"));
+                case "sort": return (Art.Hex("#3ED6C1"), Art.Hex("#1AA593"), Art.Hex("#0A4A42"));
+                case "bee": return (Art.Hex("#FFB52E"), Art.Hex("#E88A12"), Art.Hex("#6B3A05"));
+                default: return (Art.Hex("#3F82FF"), Art.Hex("#2552D8"), Art.Hex("#0B1D63"));
             }
         }
 
@@ -436,22 +454,81 @@ namespace RO
 
             int stars = 0;
             foreach (var g in new[] { "pin", "run", "shoot", "sort", "bee" }) stars += Save.TotalStars(g, SaveSnapshot.MaxLevels);
-            var t = new Town.TownSim(Save.Coins, stars, PlayerPrefs.GetString("town", ""));
-            var info = UI.Txt(card.transform, Save.Coins + " altın · " + stars + " yıldız · " + t.Residents + " sakin", 34, Color.white, TextAnchor.MiddleLeft, false);
+            var t = Town.TownGame.Load();
+            long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            int pending = t.Pending(now);
+            var info = UI.Txt(card.transform, "Seviye " + t.TownLevel + " · saatte " + Mathf.RoundToInt(t.PerHour) + " altın" + (pending > 0 ? "\n" + pending + " altın toplanmayı bekliyor" : ""), 34, Color.white, TextAnchor.MiddleLeft, false);
             info.rectTransform.Fill(0, 0, 1, 0, 40, 34, 330, -90);
             var go = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Kasabaya git", 40, UI.Ink, () => StartGame(d, 0));
             go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 290, 100);
             go.gameObject.AddComponent<Breathe>();
-            if (t.Claimable > 0)
+            int alerts = t.Alerts(now, Monetize.Today);
+            if (alerts > 0)
             {
                 var badge = UI.Img(go.transform, Art.RoundRect("badge", 64, 64, 32, UI.Red, Art.Hex("#C8302A"), Color.white, 4), Color.white, "badge");
                 badge.rectTransform.At(0, 1, .5f, .5f, 10, -8, 60, 60);
-                var bt = UI.Txt(badge.transform, t.Claimable.ToString(), 32, Color.white);
+                var bt = UI.Txt(badge.transform, alerts.ToString(), 32, Color.white);
                 bt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
             }
         }
 
-        /// Parti kartı: oyuncu sayısı seçimi (2/3/4) ve üç oyun.
+        /// Araba Dünyası kartı: turuncu, büyük araba resmi, yıldız ve araba sayısı.
+        void CarsCard(GameDef d)
+        {
+            var g = Cars.CarWorldGame.Load();
+            var card = UI.Panel(menuContent, "card_cars", Art.Hex("#FF9A3D"), Art.Hex("#E2552A"), Art.Hex("#5E1A08"));
+            UI.Size(card.transform.parent, 360);
+            var glow = UI.Img(card.transform, Art.Dot(), new Color(1, 1, .7f, .35f), "glow");
+            glow.rectTransform.At(0, .5f, .5f, .5f, 130, 0, 300, 300);
+            var car = UI.Img(card.transform, Party.CarGame.CarSprite(Art.Hex(Cars.GarageSim.Paints[g.paint[g.car]])), Color.white, "car");
+            car.preserveAspect = true;
+            car.rectTransform.At(0, .5f, .5f, .5f, 130, 0, 150, 260);
+            car.rectTransform.localRotation = Quaternion.Euler(0, 0, -25);
+            var title = UI.Drop(UI.Txt(card.transform, d.title, 64, Color.white, TextAnchor.UpperLeft), new Color(0, 0, 0, .3f), 4);
+            title.rectTransform.Fill(0, 1, 1, 1, 270, -110, 30, 34);
+            var desc = UI.Txt(card.transform, d.desc, 32, Art.Hex("#FFF0E0"), TextAnchor.UpperLeft, false);
+            desc.rectTransform.Fill(0, 1, 1, 1, 270, -220, 34, 112);
+            int cars = 0; for (int i = 0; i < Cars.GarageSim.Cars.Length; i++) if (g.Owns(i)) cars++;
+            var info = UI.Txt(card.transform, g.TotalStars + "/" + Cars.GarageSim.Events.Length * 3 + " yıldız · " + cars + " araba", 32, Color.white, TextAnchor.MiddleLeft, false);
+            info.rectTransform.Fill(0, 0, 1, 0, 270, 30, 330, -100);
+            var go = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Garaja gir", 40, UI.Ink, () => StartGame(d, 0));
+            go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 290, 100);
+            go.gameObject.AddComponent<Breathe>();
+        }
+
+        /// Tabu (beta) kartı: mor-pembe, eğik BETA etiketiyle; takım için 4, 6 ya da 8 kişi seçilir.
+        void TabuCard(GameDef party)
+        {
+            var card = UI.Panel(menuContent, "card_tabu", Art.Hex("#B84DFF"), Art.Hex("#7A2BD6"), Art.Hex("#2E0B5E"));
+            UI.Size(card.transform.parent, 420);
+            var iconBg = UI.Img(card.transform, Art.RoundRect("iconbg", 128, 128, 40, Art.Hex("#FFFFFF"), Art.Hex("#F0E2FF"), Art.Hex("#2E0B5E"), 5), Color.white, "iconbg");
+            iconBg.rectTransform.At(0, 1, 0, 1, 34, -34, 176, 176);
+            var q = UI.Stroke(UI.Txt(iconBg.transform, "?!", 110, Art.Hex("#7A2BD6")), Color.white, 3);
+            q.rectTransform.Fill(0, 0, 1, 1, 0, 10, 0, 0);
+            var title = UI.Drop(UI.Txt(card.transform, "Tabu", 70, Color.white, TextAnchor.UpperLeft), new Color(0, 0, 0, .25f), 4);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -116, 30, 34);
+            Party.Beta.Badge(card.transform).At(1, 1, 1, 1, -30, -30, 170, 76);
+            var desc = UI.Txt(card.transform, "Kırmızı ve Mavi takım: yasaklı 5 kelimeyi söylemeden anlat. " + Party.TabuWords.Cards.Length + " kart.", 34, Art.Hex("#F3E6FF"), TextAnchor.UpperLeft, false);
+            desc.rectTransform.Fill(0, 1, 1, 1, 236, -230, 34, 116);
+
+            int players = Mathf.Clamp(PlayerPrefs.GetInt("tabuN", 4), 4, 8);
+            var row = UI.Node(card.transform, "row").Fill(0, 0, 1, 0, 34, 34, 30, -150);
+            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 16;
+            hl.childControlWidth = hl.childControlHeight = true;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            foreach (int p in new[] { 4, 6, 8 })
+            {
+                int pp = p;
+                UI.Btn(row, Art.Ui(p == players ? "Yellow" : "Grey", "button_rectangle_depth_gradient"), p + " kişi", 42, UI.Ink,
+                    () => { PlayerPrefs.SetInt("tabuN", pp); PlayerPrefs.Save(); RefreshMenu(); });
+            }
+            var go = UI.Btn(row, Art.Ui("Green", "button_rectangle_depth_gradient"), "Oyna", 46, UI.Ink,
+                () => StartGame(party, Party.TabuGame.Index * 10 + Mathf.Clamp(PlayerPrefs.GetInt("tabuN", 4), 4, 8)));
+            go.gameObject.AddComponent<Breathe>();
+        }
+
+        /// Parti kartı: oyuncu sayısı seçimi (2/3/4), üç refleks oyunu ve üç araba oyunu.
         void PartyControls(Transform card, GameDef d)
         {
             int players = Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4);
@@ -468,20 +545,29 @@ namespace RO
                     () => { PlayerPrefs.SetInt("partyN", pp); PlayerPrefs.Save(); RefreshMenu(); });
             }
 
-            var list = UI.Node(card, "Games").Fill(0, 0, 1, 0, 34, 40, 30, -450);
+            var list = UI.Node(card, "Games").Fill(0, 0, 1, 0, 34, 40, 30, -(6 * 150 + 80));
             var vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
             vl.spacing = 18;
             vl.childControlWidth = vl.childControlHeight = true;
             vl.childForceExpandWidth = vl.childForceExpandHeight = true;
             string[] sub = { "Yeşil yanınca ilk basan kazanır.", "En hızlı tıklayan çizgiyi ilk geçer.", "Yazı ile renk aynıysa bas, değilse sakın." };
-            for (int g = 0; g < 3; g++)
+            for (int g = 0; g < 6; g++)
             {
+                if (g == 3)
+                {
+                    var cars = UI.Drop(UI.Txt(list, "ARABALAR", 38, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#0B1D63"), 4);
+                    UI.Size(cars, 62);
+                }
                 int gg = g;
-                var b = UI.Btn(list, Art.RoundRect("partyrow", 160, 120, 40, Art.Hex("#16307F"), Art.Hex("#0F2468"), Art.Hex("#0B1D63"), 5), null, 0, Color.white,
+                bool car = g >= Party.CarGame.FirstIndex;
+                var b = UI.Btn(list, Art.RoundRect(car ? "carrow" : "partyrow", 160, 120, 40, Art.Hex(car ? "#3A2A7F" : "#16307F"), Art.Hex(car ? "#271B63" : "#0F2468"), Art.Hex("#0B1D63"), 5), null, 0, Color.white,
                     () => StartGame(d, gg * 10 + Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4)), false);
-                var nm = UI.Txt(b.transform, Party.PartySim.Names[g], 48, Color.white, TextAnchor.UpperLeft);
+                UI.Size(b, 132);
+                string title = car ? Party.CarSim.Names[g - 3] : Party.PartySim.Names[g];
+                string what = car ? Party.CarSim.Short[g - 3] : sub[g];
+                var nm = UI.Txt(b.transform, title, 48, Color.white, TextAnchor.UpperLeft);
                 nm.rectTransform.Fill(0, 0, 1, 1, 36, 50, 220, 18);
-                var ds = UI.Txt(b.transform, sub[g], 30, UI.Soft, TextAnchor.LowerLeft, false);
+                var ds = UI.Txt(b.transform, what, 30, UI.Soft, TextAnchor.LowerLeft, false);
                 ds.rectTransform.Fill(0, 0, 1, 1, 36, 22, 220, 70);
                 var play = UI.Img(b.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "play");
                 play.rectTransform.At(1, .5f, 1, .5f, -24, 4, 180, 90);
@@ -592,7 +678,7 @@ namespace RO
         public Rect GameArea(float bottomUi = 0)
         {
             Canvas.ForceUpdateCanvases();
-            float topPx = Screen.safeArea.yMax;
+            float topPx = Scr.Safe.yMax;
             if (hudRoot != null)
             {
                 var box = hudRoot.Find("counter") as RectTransform;
@@ -600,12 +686,12 @@ namespace RO
                 {
                     var c = new Vector3[4];
                     box.GetWorldCorners(c);
-                    topPx = c[0].y - Screen.height * 0.012f;
+                    topPx = RectTransformUtility.WorldToScreenPoint(Canvas.worldCamera, c[0]).y - Scr.H * 0.012f;
                 }
             }
-            float bottomPx = Screen.safeArea.yMin + Screen.height * 0.015f + bottomUi * Canvas.scaleFactor;
+            float bottomPx = Scr.Safe.yMin + Scr.H * 0.015f + bottomUi * Canvas.scaleFactor;
             var a = Cam.ScreenToWorldPoint(new Vector3(0, bottomPx, 0));
-            var b = Cam.ScreenToWorldPoint(new Vector3(Screen.width, topPx, 0));
+            var b = Cam.ScreenToWorldPoint(new Vector3(Scr.W, topPx, 0));
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
 

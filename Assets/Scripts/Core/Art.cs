@@ -175,6 +175,40 @@ namespace RO
             return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(.5f, .5f), 128);
         });
 
+        /// Hoparlör simgesi; kapalıyken üstünde çapraz çizgi.
+        public static Sprite Speaker(bool on) => Cached("speaker" + on, () =>
+        {
+            int s = 128;
+            var tex = NewTex(s, s);
+            var px = new Color32[s * s];
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float a = 0;
+                // gövde ve koni
+                if (x >= 18 && x < 44 && y >= 46 && y < 82) a = 1;
+                float cone = Mathf.Lerp(18, 46, (x - 44) / 30f);
+                if (x >= 44 && x < 74 && Mathf.Abs(y - 64) <= cone) a = 1;
+                if (on)
+                {
+                    // ses dalgaları
+                    float dx = x - 70, dy = y - 64, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    bool right = dx > 0 && Mathf.Abs(dy) < dx * 1.3f;
+                    if (right && (Mathf.Abs(r - 26) < 5 || Mathf.Abs(r - 44) < 5)) a = 1;
+                }
+                else
+                {
+                    float d1 = Mathf.Abs((x - 82) - (y - 44)) / 1.414f, d2 = Mathf.Abs((x - 82) + (y - 84)) / 1.414f;
+                    bool inBox = x > 80 && x < 120 && y > 42 && y < 86;
+                    if (inBox && (d1 < 5 || d2 < 5)) a = 1;
+                }
+                px[y * s + x] = new Color(1, 1, 1, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(.5f, .5f), 128);
+        });
+
         /// İçi boş halka (eğitim işareti için).
         public static Sprite RingOutline() => Cached("ringout", () =>
         {

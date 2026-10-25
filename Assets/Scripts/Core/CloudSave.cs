@@ -36,7 +36,7 @@ namespace RO
             }
         }
 
-        public static IEnumerable<string> StringKeys() { yield return "town"; }
+        public static IEnumerable<string> StringKeys() { yield return "village"; yield return "garage"; }
 
         /// Yerel PlayerPrefs'ten paket oluşturur (yalnızca var olan anahtarlar).
         public static SaveSnapshot FromPrefs(long savedAt)

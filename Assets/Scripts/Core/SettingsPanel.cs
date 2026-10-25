@@ -24,7 +24,7 @@ namespace RO
 
             var panel = UI.Panel(root, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
             var host = (RectTransform)panel.transform.parent;
-            host.At(.5f, .5f, .5f, .5f, 0, 0, 920, 1660);
+            host.At(.5f, .5f, .5f, .5f, 0, 0, 920, 1480);
             host.gameObject.AddComponent<Pop>();
 
             var ribbon = UI.Img(panel.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "ribbon");

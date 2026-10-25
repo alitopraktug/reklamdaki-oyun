@@ -56,7 +56,8 @@ namespace RO
             im.sprite = s;
             im.color = c;
             if (s != null && s.border != Vector4.zero) im.type = Image.Type.Sliced;
-            else im.preserveAspect = s != null;
+            // düz renk ve degrade (4 piksel genişlik) esnetilerek kullanılır; diğer resimler oranını korur
+            else im.preserveAspect = s != null && s.texture.width > 4;
             im.raycastTarget = false;
             return im;
         }
@@ -151,17 +152,28 @@ namespace RO
     }
 
     /// Çentikli telefonlarda arayüzü güvenli alanın içinde tutar.
+    /// Ekran boyutu ve güvenli alan. Normalde Screen'den okunur; arka plan görüntü testleri (QaShots)
+    /// telefon boyutunu buradan verir.
+    public static class Scr
+    {
+        public static Vector2Int? Override;
+        public static Rect? SafeOverride;
+        public static int W => Override?.x ?? Screen.width;
+        public static int H => Override?.y ?? Screen.height;
+        public static Rect Safe => SafeOverride ?? Screen.safeArea;
+    }
+
     public class SafeArea : MonoBehaviour
     {
         Rect last;
         void Update()
         {
-            var sa = Screen.safeArea;
-            if (sa == last || Screen.width == 0) return;
+            var sa = Scr.Safe;
+            if (sa == last || Scr.W == 0) return;
             last = sa;
             var rt = (RectTransform)transform;
-            rt.anchorMin = new Vector2(sa.xMin / Screen.width, sa.yMin / Screen.height);
-            rt.anchorMax = new Vector2(sa.xMax / Screen.width, sa.yMax / Screen.height);
+            rt.anchorMin = new Vector2(sa.xMin / Scr.W, sa.yMin / Scr.H);
+            rt.anchorMax = new Vector2(sa.xMax / Scr.W, sa.yMax / Scr.H);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
         }
     }

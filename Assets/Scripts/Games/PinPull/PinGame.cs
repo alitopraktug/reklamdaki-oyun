@@ -50,6 +50,7 @@ namespace RO.Pin
             coinSpr = Art.Tile("coin_gold");
             rockSpr = Art.Rock();
             Layout();
+            Scenery.Backdrop(root, Theme.Get(lvl), new Color(0.05f, 0.09f, 0.3f, 0.35f));
             Build();
         }
 

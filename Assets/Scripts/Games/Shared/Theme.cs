@@ -13,7 +13,7 @@ namespace RO
         static readonly Theme[] All =
         {
             new Theme { name = "Çayır", terrain = "terrain_grass_block", hills = "background_color_hills", backdrop = "background_color_trees",
-                ground = "background_solid_grass", groundTint = Art.Hex("#B8F0A8"), sky = Art.Hex("#8ED0FF"),
+                ground = "background_solid_grass", groundTint = Art.Hex("#A9DB98"), sky = Art.Hex("#8ED0FF"),
                 deco = new[] { "bush", "bush", "grass", "mushroom_red", "mushroom_brown", "fence", "bush", "grass_purple" } },
             new Theme { name = "Çöl", terrain = "terrain_sand_block", hills = "background_color_desert", backdrop = "background_color_desert",
                 ground = "background_solid_sand", groundTint = Art.Hex("#FFF3D6"), sky = Art.Hex("#FFD49A"),

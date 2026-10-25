@@ -35,8 +35,8 @@ namespace RO
             },
             new Page
             {
-                title = "Kasabanı kur",
-                text = "Kazandığın altınlarla blok blok kendi kasabanı inşa et. Görevleri bitir, yeni sakinler gelsin.",
+                title = "Kasabanı büyüt",
+                text = "Kazandığın altınla fırın, çiftlik, maden kur. Binalar sen yokken de altın biriktirir.",
                 art = new[] { A("Tiles/bricks_brown", -130, -120, 170), A("Tiles/bricks_brown", 40, -120, 170), A("Tiles/door_closed", 40, 50, 170), A("Tiles/flag_green_a", 200, 0, 150), A("Characters/character_green_front", -150, 60, 200) },
             },
             new Page
@@ -148,7 +148,7 @@ namespace RO
         public void OnEndDrag(PointerEventData e)
         {
             float dx = e.position.x - dragFrom.x;
-            if (Mathf.Abs(dx) < Screen.width * 0.12f) return;
+            if (Mathf.Abs(dx) < Scr.W * 0.12f) return;
             if (dx < 0) Next();
             else if (page > 0) ShowPage(page - 1);
         }

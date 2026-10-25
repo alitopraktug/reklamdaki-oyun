@@ -59,6 +59,17 @@ namespace RO
             return b;
         }
 
+        /// Pencereyi içeriğin boyuna göre kısaltır (en çok ekranın %88'i).
+        public void Fit()
+        {
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rows);
+            float pref = LayoutUtility.GetPreferredHeight(rows) + 56 + 110 + 20;
+            var host = (RectTransform)rows.parent.parent;
+            var canvasH = ((RectTransform)transform.parent).rect.height;
+            host.sizeDelta = new Vector2(host.sizeDelta.x, Mathf.Min(pref, canvasH * 0.88f));
+        }
+
         public void Close()
         {
             if (closing) return;

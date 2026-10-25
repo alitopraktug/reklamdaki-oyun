@@ -57,6 +57,7 @@ namespace RO
             }, 120);
 
             m.Text("Tek seferlik ödeme, abonelik değil. Satın alım Apple ya da Google hesabına bağlıdır; yeni telefonda \"geri yükle\" ile döner.", 28, 130, new Color(1, 1, 1, .6f));
+            m.Fit();
         }
     }
 }

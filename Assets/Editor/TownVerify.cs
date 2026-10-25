@@ -1,64 +1,75 @@
 using System.Linq;
 using System.Text;
+using RO;
 using RO.Town;
 using UnityEditor;
 using UnityEngine;
 
-/// Kasaba (blok inşa): koyma/silme kuralları, kilitler, görev ölçümleri, ödüller ve kayıt.
+/// Kasabam: kurma/geliştirme, gerçek zamanlı birikim ve depo sınırı, sakin ve pazar çarpanı,
+/// günlük sandık, seviye ödülleri, kayıt biçimi ve oyun ekonomisiyle uyum.
 public static class TownVerify
 {
-    [MenuItem("Reklamdaki Oyun/Kasabayı doğrula")]
+    [MenuItem("Reklamdaki Oyun/Kasabamı doğrula")]
     public static void Run()
     {
         var sb = new StringBuilder();
         int bad = 0;
         void Check(string n, bool ok) { if (!ok) bad++; sb.AppendLine($"VERIFY town {n}: {(ok ? "OK" : "FAIL")}"); }
-        int G = TownSim.GroundTop;
+        const long T0 = 1_800_000_000;
+        const long Hour = 3600;
 
-        var t = new TownSim(10, 0, "");
-        Check("ground is preset", t.At(5, G - 1) == 1 && t.At(5, G) == 0);
-        Check("cannot dig ground", t.Erase(5, G - 1) < 0 && t.WhyNot(5, G - 1, 2) != null);
-        Check("locked block refused", t.WhyNot(5, G, 6) == "8 yıldızla açılır");
-        Check("place costs coins", t.Place(5, G, 2) && t.coins == 9 && t.placedTotal == 1);
-        Check("cell must be empty", t.WhyNot(5, G, 2) == "Dolu");
-        Check("plant needs ground", t.WhyNot(10, G + 3, 10) == "Bitki yere dikilir" && t.Place(10, G, 10));
-        t.coins = 0;
-        Check("no coins, no block", t.WhyNot(6, G, 1) == "Altın yetmiyor");
-        t.coins = 100;
-        t.stars = 99;
-        t.Place(20, G, 4);
-        t.Place(20, G + 1, 10);
-        int before = t.coins;
-        Check("erase refunds half and drops plant", t.Erase(20, G) == 2 && t.coins == before + 2 && t.At(20, G + 1) == 0);
+        var v = new VillageSim(60, 0, "", T0);
+        Check("empty town: level 0, no income", v.TownLevel == 0 && v.PerHour == 0 && v.Pending(T0 + 10 * Hour) == 0);
+        Check("bakery buildable with welcome gift", v.WhyNot(0) == null && v.Cost(0) == 50);
+        Check("farm locked behind stars", v.WhyNot(2) != null && v.WhyNot(2).Contains("yıldız"));
+        Check("build bakery", v.Upgrade(0, T0) && v.levels[0] == 1 && v.coins == 10);
+        Check("cannot afford level 2", !v.Upgrade(0, T0) && v.WhyNot(0).Contains("eksik"));
+        Check("1 hour = 12 coins", v.Pending(T0 + Hour) == 12);
+        Check($"storage caps at {VillageSim.BaseStorageHours} hours", v.Pending(T0 + 100 * Hour) == (int)(12 * VillageSim.BaseStorageHours));
+        int got = v.Collect(T0 + 2 * Hour);
+        Check("collect adds coins and resets", got == 24 && v.coins == 34 && v.Pending(T0 + 2 * Hour) == 0);
+        Check("clock moved back does not give coins", v.Pending(T0) == 0);
 
-        // görevler
-        var q = TownSim.Quests;
-        var first = q.First(x => x.id == "first");
-        Check("first quest done", t.Done(first));
-        int c0 = t.coins;
-        Check("claim once", t.Claim(first) && t.coins == c0 + first.reward && !t.Claim(first) && t.Residents == 1);
+        // çarpanlar ve kule
+        var rich = new VillageSim(100000, 999, "", T0);
+        rich.Upgrade(0, T0); rich.Upgrade(1, T0); rich.Upgrade(1, T0); rich.Upgrade(5, T0); rich.Upgrade(3, T0);
+        Check($"residents and market multiply ({rich.Multiplier:0.00})", Mathf.Approximately(rich.Multiplier, 1.2f) && Mathf.Approximately(rich.PerHour, 12 * 1.2f));
+        Check("clock tower extends storage", Mathf.Approximately(rich.StorageHours, VillageSim.BaseStorageHours + VillageSim.StoragePerLevel));
+        long tb = T0 + 5 * Hour;
+        int pend = rich.Pending(tb);
+        int before = rich.coins, cost = rich.Cost(0);
+        rich.Upgrade(0, tb);
+        Check("upgrading collects first, nothing lost", pend > 0 && rich.coins == before + pend - cost && rich.Pending(tb) == 0);
+        for (int i = 0; i < VillageSim.Buildings.Length; i++) while (rich.Upgrade(i, tb)) { }
+        Check($"max level everywhere (town level {rich.TownLevel})", rich.TownLevel == VillageSim.Buildings.Length * VillageSim.MaxLevel && rich.Cost(0) == -1 && rich.WhyNot(0).Contains("En yüksek"));
+        Check("costs grow every level", VillageSim.Buildings.All(b => { var x = new VillageSim(0, 999, "", T0); int last = 0; for (int l = 0; l < VillageSim.MaxLevel; l++) { int c = x.Cost(b.id); if (c <= last) return false; last = c; x.levels[b.id]++; } return true; }));
 
-        var tw = new TownSim(10000, 999, "");
-        for (int y = G; y < G + 10; y++) tw.Place(30, y, 4);
-        Check("tower measured", tw.TallestColumn == 10 && tw.Done(q.First(x => x.id == "tower")));
-        for (int y = G; y < G + 8; y++) { tw.Place(40, y, 4); tw.Place(50, y, 4); }
-        Check("three towers", tw.TowersAtLeast(8) == 3);
-        for (int x = 31; x < 40; x++) tw.Place(x, G + 6, 5);   // kuleler arasında havada köprü
-        Check($"bridge measured ({tw.LongestBridge})", tw.LongestBridge >= 9);
-        for (int x = 0; x < 12; x++) tw.Place(x, G + 4, 5);
-        Check("bridge quest", tw.Done(q.First(x => x.id == "bridge")));
-        tw.Place(60, G, 8);
-        Check("door quest", tw.Done(q.First(x => x.id == "door")));
-        Check("kinds counted", tw.Kinds >= 3);
+        // sandık ve seviye ödülleri
+        var c = new VillageSim(0, 0, "", T0);
+        int day = 2500;
+        Check("chest once a day", c.OpenChest(day) == 30 && c.OpenChest(day) == 0 && c.ChestReady(day + 1));
+        Check("no milestone at level 0", !c.MilestoneReady && c.ClaimMilestone() == 0);
+        c.levels[1] = 3; // kasaba seviyesi 3
+        Check("milestone at level 3 once", c.MilestoneReady && c.ClaimMilestone() == VillageSim.MilestoneReward(3) && !c.MilestoneReady);
+        Check("alerts for menu badge", c.Alerts(T0, day) == 0 && c.Alerts(T0, day + 1) == 1);
 
-        var saved = tw.Serialize();
-        tw.Claim(q.First(x => x.id == "tower"));
-        var re = new TownSim(0, 0, tw.Serialize());
-        Check("save/load roundtrip", re.Serialize() == tw.Serialize() && re.TallestColumn == 10 && re.claimed.Contains("tower"));
-        Check("corrupt save ignored", new TownSim(0, 0, "!!!|zzz").placedTotal == 0);
+        // kayıt
+        var re = new VillageSim(0, 0, rich.Serialize(), tb);
+        Check("save roundtrip", re.levels.SequenceEqual(rich.levels) && re.lastCollect == rich.lastCollect && re.milestonesClaimed == rich.milestonesClaimed);
+        Check("corrupt save ignored", new VillageSim(0, 0, "9,9,9|x|y|z", T0).TownLevel == 0 && new VillageSim(0, 0, "1,2|3", T0).TownLevel == 0);
+        Check("village is in the cloud save", SaveSnapshot.StringKeys().Contains(TownGame.Key));
 
-        int rewards = q.Sum(x => x.reward);
-        sb.AppendLine($"VERIFY town quests: {q.Length} quests, {rewards} coins of rewards, {TownSim.Blocks.Count(b => b != null)} block types");
+        // ekonomi: tamamen geliştirmek bölüm kazançlarıyla ulaşılabilir ama hemen değil
+        int total = VillageSim.Buildings.Sum(b => { var x = new VillageSim(0, 999, "", T0); int s = 0; for (int l = 0; l < VillageSim.MaxLevel; l++) { s += x.Cost(b.id); x.levels[b.id]++; } return s; });
+        int fromLevels = 150 * 45;
+        sb.AppendLine($"VERIFY town economy: full town costs {total} coins, 150 first wins give ~{fromLevels}, max income {rich.PerHour:0}/h");
+        Check("full town is a long goal (more than all first wins)", total > fromLevels && total < fromLevels * 12);
+        Check("first building affordable after ~2 wins", VillageSim.Buildings[0].baseCost <= 2 * 45);
+
+        // çizimler
+        bool art = true;
+        for (int i = 0; i < VillageSim.Buildings.Length; i++) for (int l = 0; l <= VillageSim.MaxLevel; l++) if (VillageArt.Building(i, l) == null) art = false;
+        Check("all building pictures draw", art && VillageArt.MillBlades() != null);
 
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());

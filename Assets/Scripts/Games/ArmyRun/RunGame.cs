@@ -19,6 +19,8 @@ namespace RO.Run
 
         readonly List<SpriteRenderer> army = new List<SpriteRenderer>();
         Transform armyRoot, bossRoot;
+        BossView boss;
+        int shownBoss = -1, shownArmy = -1;
         TextMesh armyLabel, bossLabel;
         SpriteRenderer armyPill, bossPill, bossSr;
         readonly Dictionary<Item, GameObject> views = new Dictionary<Item, GameObject>();
@@ -33,7 +35,7 @@ namespace RO.Run
             sim.GatePassed += OnGate;
             sim.EnemyHit += OnEnemy;
             sim.BossTick += OnBossTick;
-            sim.Won += () => App.I.Win("run", sim.level, RunLevels.Count, "Dev yenildi!", sim.count + " askerle bitirdin.", 40, sim.Stars);
+            sim.Won += () => App.I.Win("run", sim.level, RunLevels.Count, boss.Name + " yenildi!", sim.count + " askerle bitirdin.", 40, sim.Stars);
             sim.Lost += msg => App.I.Lose(msg);
 
             App.I.UsePerspective(60f, Theme.Get(level).sky);
@@ -73,13 +75,11 @@ namespace RO.Run
             shadow.color = new Color(0, 0, 0, 0.35f);
             shadow.transform.localRotation = Quaternion.Euler(90, 0, 0);
             shadow.transform.localScale = new Vector3(7f, 3f, 1);
-            bossSr = RoadKit.Sr(bossRoot, "body", Art.Enemy("slime_fire_rest"));
-            bossSr.transform.localScale = Vector3.one * 6.5f;
-            bossSr.transform.localPosition = new Vector3(0, 2.3f, 0);
-            var crown = RoadKit.Sr(bossRoot, "crown", Art.Tile("star"), 1);
-            crown.transform.localScale = Vector3.one * 2.2f;
-            crown.transform.localPosition = new Vector3(0, 5.3f, -0.1f);
-            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, 7.0f, -0.2f), Art.Hex("#B8322B"), 1.1f, out bossLabel);
+            boss = new BossView(bossRoot, sim.level, 6.5f, 2.3f);
+            bossSr = boss.body;
+            float pillY = BossView.IsGiant(sim.level) ? 6.8f : 5.4f;
+            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, pillY, -0.2f), Art.Hex("#B8322B"), 0.75f, out bossLabel);
+
 
             armyRoot = new GameObject("army").transform;
             armyRoot.SetParent(root, false);
@@ -167,6 +167,7 @@ namespace RO.Run
 
         void OnBossTick()
         {
+            boss.Hit();
             var mid = Vector3.Lerp(armyRoot.position, bossRoot.position, 0.5f) + Vector3.up * 1.2f;
             App.I.Fx.Burst(mid, Random.value < .5f ? Art.Hex("#EE4B3F") : Art.Hex("#3E8BFF"), 3, 5f, 0.3f, -12f, 0.5f);
             App.I.Shake(0.25f);
@@ -176,7 +177,7 @@ namespace RO.Run
 
         void FloatText(string s, Color c)
         {
-            var tm = RoadKit.Text(root, s, 1.3f, c, 30);
+            var tm = RoadKit.Text(root, s, 1.0f, c, 30);
             tm.transform.position = armyRoot.position + new Vector3(0, 3.2f, 0);
             floats.Add((tm, 1f));
         }
@@ -211,7 +212,7 @@ namespace RO.Run
                 sim.Begin();
             }
             if (Input.GetMouseButtonUp(0)) dragging = false;
-            if (dragging) tx = Mathf.Clamp(spx + (Input.mousePosition.x - sx) / (Screen.width * 0.42f) * 1.15f, -0.85f, 0.85f);
+            if (dragging) tx = Mathf.Clamp(spx + (Input.mousePosition.x - sx) / (Scr.W * 0.42f) * 1.15f, -0.85f, 0.85f);
             if (Input.GetKeyDown(KeyCode.LeftArrow)) { sim.Begin(); tx = Mathf.Clamp(tx - 0.4f, -0.85f, 0.85f); }
             if (Input.GetKeyDown(KeyCode.RightArrow)) { sim.Begin(); tx = Mathf.Clamp(tx + 0.4f, -0.85f, 0.85f); }
         }
@@ -240,16 +241,13 @@ namespace RO.Run
                 u.sprite = running && Mathf.Sin(ph) > 0 ? climbB : climbA;
                 u.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0.42f + bob, Mathf.Sin(a) * r * 0.7f);
             }
-            armyLabel.text = sim.count.ToString();
             float top = 1.6f + Mathf.Sqrt(shown) * sp * 0.25f;
             armyPill.transform.localPosition = new Vector3(0, top, -0.4f);
             armyLabel.transform.localPosition = new Vector3(0, top, -0.45f);
-            RoadKit.FitPill(armyPill, armyLabel);
+            if (shownArmy != sim.count) { shownArmy = sim.count; armyLabel.text = sim.count.ToString(); RoadKit.FitPill(armyPill, armyLabel); }
 
-            bossLabel.text = sim.boss.ToString();
-            RoadKit.FitPill(bossPill, bossLabel);
-            float squash = sim.state == RunState.Boss ? Mathf.Sin(t * 18f) * 0.25f : Mathf.Sin(t * 3f) * 0.12f;
-            bossSr.transform.localScale = new Vector3(6.5f + squash, 6.5f - squash, 1);
+            if (shownBoss != sim.boss) { shownBoss = sim.boss; bossLabel.text = boss.Name + "  " + sim.boss; RoadKit.FitPill(bossPill, bossLabel); }
+            boss.Tick(t, Time.deltaTime, sim.state == RunState.Boss);
             if (sim.boss <= 0 && bossRoot.gameObject.activeSelf)
             {
                 App.I.Fx.Burst(bossRoot.position + Vector3.up * 2.5f, Art.Hex("#FFC83A"), 40, 9f, 0.5f, -12f, 1f);
@@ -259,8 +257,10 @@ namespace RO.Run
             for (int i = floats.Count - 1; i >= 0; i--)
             {
                 var f = floats[i];
-                f.life -= Time.deltaTime * 0.9f;
-                f.tm.transform.position += Vector3.up * 2.2f * Time.deltaTime;
+                f.life -= Time.deltaTime * 1.3f;
+                // kameraya doğru değil, ileri ve biraz yukarı süzülür; böylece büyüyüp ekranı kaplamaz
+                f.tm.transform.position += (Vector3.up * 0.6f + Vector3.forward * (RunSim.Speed + 2.5f)) * Time.deltaTime;
+                f.tm.transform.localScale = Vector3.one * Mathf.Lerp(0.75f, 1f, f.life);
                 var c = f.tm.color; c.a = Mathf.Clamp01(f.life * 1.4f); f.tm.color = c;
                 if (f.life <= 0) { Destroy(f.tm.gameObject); floats.RemoveAt(i); }
                 else floats[i] = f;

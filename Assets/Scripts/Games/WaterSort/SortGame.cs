@@ -54,6 +54,7 @@ namespace RO.Sort
             BuildButtons();
             root = new GameObject("SortWorld").transform;
             root.SetParent(App.I.World, false);
+            Scenery.Backdrop(root, Theme.Get(lvl), new Color(0.12f, 0.08f, 0.38f, 0.45f));
             BuildDecor();
             stream = RoadKit.Sr(root, "stream", Art.Pixel(), 950);
             stream.enabled = false;
@@ -108,7 +109,7 @@ namespace RO.Sort
             homes.Clear();
 
             var area = App.I.GameArea(220);
-            int n = sim.tubes.Count, rows = n > 7 ? 2 : 1, per = Mathf.CeilToInt(n / (float)rows);
+            int n = sim.tubes.Count, rows = n > 10 ? 3 : n > 6 ? 2 : 1, per = Mathf.CeilToInt(n / (float)rows);
             tw = Mathf.Min(area.width / (per * 1.75f + 0.3f), area.height / (rows * (TubeH + 1.6f) + 0.4f));
             float rowH = (TubeH + 1.6f) * tw;
             float top = area.center.y + rows * rowH / 2f - 0.9f * tw;

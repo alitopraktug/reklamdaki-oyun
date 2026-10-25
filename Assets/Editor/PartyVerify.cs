@@ -59,10 +59,112 @@ public static class PartyVerify
         Check($"stroop matches={matchesSeen} traps={trapsSeen}", matchesSeen > 0 && trapsSeen > 0);
         Check("stroop player 1 wins", s.winner == 0 && s.scores[0] == 5);
 
+        // ---------------- arabalar ----------------
+        // Drag: doğru anda vites atan, hep erken basanı yener.
+        var dr = new CarSim(2, CarGameKind.Drag, 4);
+        for (int i = 0; i < 60 * 120 && dr.phase != CPhase.End; i++)
+        {
+            dr.Step(1 / 60f);
+            if (dr.cars[0].rpm >= 0.8f) dr.Tap(0);
+            if (dr.cars[1].rpm >= 0.4f) dr.Tap(1);
+        }
+        Check($"drag good shifter wins ({dr.scores[0]}-{dr.scores[1]})", dr.winner == 0 && dr.scores[0] == dr.goal);
+        var idle = new CarSim(2, CarGameKind.Drag, 5);
+        float tIdle = 0;
+        for (int i = 0; i < 60 * 120 && idle.phase != CPhase.RoundEnd && idle.phase != CPhase.End; i++) { idle.Step(1 / 60f); tIdle += 1 / 60f; }
+        Check($"drag finishes even without shifting ({tIdle:0}s)", idle.phase != CPhase.Play && tIdle < 60);
+
+        // Park: duvara en yakın frenleyen kazanır, hiç frenlemeyen çarpar.
+        var pk = new CarSim(3, CarGameKind.Park, 6);
+        int crashes = 0;
+        for (int i = 0; i < 60 * 120 && pk.phase != CPhase.End; i++)
+        {
+            pk.Step(1 / 60f);
+            var c0 = pk.cars[0];
+            if (pk.phase == CPhase.Play && c0.pos + c0.speed * c0.speed / 3.2f >= 0.96f) pk.Tap(0);
+            var c2 = pk.cars[2];
+            if (pk.phase == CPhase.Play && c2.pos >= 0.4f) pk.Tap(2);
+            if (pk.cars[1].crashed && pk.phase == CPhase.RoundEnd) crashes++;
+        }
+        Check($"park closest stop wins, no brake crashes ({pk.scores[0]}-{pk.scores[1]}-{pk.scores[2]})", pk.winner == 0 && pk.scores[1] == 0 && crashes > 0);
+
+        // Şerit Kaç: engel görünce boş şeride geçen, hiç kıpırdamayanı yener; her sırada bir şerit hep açık.
+        var dg = new CarSim(2, CarGameKind.Dodge, 7);
+        for (int i = 0; i < 60 * 300 && dg.phase != CPhase.End; i++)
+        {
+            dg.Step(1 / 60f);
+            var me = dg.cars[0];
+            if (dg.phase != CPhase.Play || me.out_) continue;
+            bool Danger(int lane) => dg.obstacles.Exists(o => o.lane == lane && o.y > CarSim.CarY - 0.08f && o.y < CarSim.CarY + 0.3f);
+            if (Danger(me.lane))
+            {
+                for (int d = -1; d <= 1; d += 2)
+                    if (me.lane + d >= 0 && me.lane + d < CarSim.Lanes && !Danger(me.lane + d)) { dg.Tap(0, d); break; }
+            }
+        }
+        Check($"dodge dodger wins ({dg.scores[0]}-{dg.scores[1]})", dg.winner == 0);
+        var rows = new CarSim(2, CarGameKind.Dodge, 8);
+        bool blocked = false;
+        for (int i = 0; i < 60 * 40; i++)
+        {
+            rows.Step(1 / 60f);
+            foreach (var g in System.Linq.Enumerable.GroupBy(rows.obstacles, o => System.Math.Round(o.y, 3)))
+                if (System.Linq.Enumerable.Count(g) >= CarSim.Lanes) blocked = true;
+        }
+        Check("dodge always leaves a free lane", !blocked);
+        Check("car taps before start ignored", new CarSim(2, CarGameKind.Park, 1) is var early && Tapped(early));
+
+        // ---------------- Tabu ----------------
+        var cards = TabuWords.Cards;
+        var names = new System.Collections.Generic.HashSet<string>();
+        bool shape = true, dupBanned = false, selfBanned = false;
+        foreach (var c in cards)
+        {
+            if (c.Length != 6 || System.Array.Exists(c, w => string.IsNullOrWhiteSpace(w))) shape = false;
+            if (!names.Add(c[0])) dupBanned = true;
+            var bset = new System.Collections.Generic.HashSet<string>();
+            for (int k = 1; k < 6; k++)
+            {
+                if (!bset.Add(c[k].ToLowerInvariant())) dupBanned = true;
+                if (string.Equals(c[k], c[0], System.StringComparison.OrdinalIgnoreCase)) selfBanned = true;
+            }
+        }
+        Check($"tabu has {cards.Length} cards x 5 banned words", cards.Length == 200 && shape);
+        Check("tabu no duplicate cards or banned words", !dupBanned && !selfBanned);
+
+        var tb = new TabuSim(6, 9);
+        Check("tabu teams 3 vs 3", tb.perTeam == 3 && tb.phase == TPhase.Ready && tb.team == 0);
+        tb.StartTurn();
+        int first = tb.card;
+        tb.Correct(); tb.Correct(); tb.Correct(); tb.Taboo();
+        bool p1 = tb.Pass(), p2 = tb.Pass(), p3 = tb.Pass(), p4 = tb.Pass();
+        Check("tabu correct +1, taboo -1, 3 passes", tb.scores[0] == 2 && p1 && p2 && p3 && !p4 && tb.card != first);
+        for (int i = 0; i < 60 * 61; i++) tb.Step(1 / 60f);
+        Check("tabu turn ends after 60s", tb.phase == TPhase.TurnEnd && tb.turnCorrect == 3 && tb.turnTaboo == 1);
+        tb.Correct();
+        Check("tabu no points between turns", tb.scores[0] == 2);
+        tb.Continue();
+        Check("tabu blue team next, narrator 1", tb.team == 1 && tb.Narrator == 1 && tb.phase == TPhase.Ready);
+        tb.StartTurn(); tb.Correct(); tb.FinishTurnNow(); tb.Continue();
+        Check("tabu red's 2nd narrator", tb.team == 0 && tb.Narrator == 2);
+        var seen = new System.Collections.Generic.HashSet<int>();
+        while (tb.phase != TPhase.End)
+        {
+            tb.StartTurn();
+            for (int k = 0; k < 20; k++) { seen.Add(tb.card); tb.Correct(); }
+            tb.FinishTurnNow();
+            tb.Continue();
+        }
+        Check($"tabu ends after {tb.TotalTurns} turns, red wins {tb.scores[0]}-{tb.scores[1]}", tb.turn == tb.TotalTurns && tb.winner == 0);
+        Check($"tabu cards do not repeat in a game ({seen.Count} seen)", seen.Count >= 6 * 20 - 1);
+        Check("tabu odd player count rounds down", new TabuSim(5, 1).players == 4 && new TabuSim(9, 1).players == 8);
+
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
         if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);
     }
+
+    static bool Tapped(CarSim c) { c.Tap(0); return !c.cars[0].braking; }
 
     static void Run(PartySim s, float seconds) { for (float t = 0; t < seconds; t += 1 / 60f) s.Step(1 / 60f); }
     static void Until(PartySim s, Phase p) { for (int i = 0; i < 60 * 10 && s.phase != p && s.phase != Phase.End; i++) s.Step(1 / 60f); }

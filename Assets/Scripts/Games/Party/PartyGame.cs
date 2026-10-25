@@ -36,7 +36,15 @@ namespace RO.Party
 
         public void Begin(int level)
         {
-            int game = level / 10, players = Mathf.Clamp(level % 10, 2, 4);
+            int game = level / 10;
+            if (game >= 3)
+            {
+                // arabalı oyunlar ve Tabu kendi bileşenlerinde; bu nesne yalnızca onları taşır
+                delegated = game == TabuGame.Index ? (IMiniGame)gameObject.AddComponent<TabuGame>() : gameObject.AddComponent<CarGame>();
+                delegated.Begin(level);
+                return;
+            }
+            int players = Mathf.Clamp(level % 10, 2, 4);
             sim = new PartySim(players, (PGame)game, Random.Range(1, int.MaxValue));
             sim.Sound += OnSound;
             App.I.SetBackground(Art.Hex("#1B2A7A"), Art.Hex("#0B1240"));
@@ -55,8 +63,11 @@ namespace RO.Party
             Render(true);
         }
 
+        IMiniGame delegated;
+
         public void Stop()
         {
+            if (delegated != null) { delegated.Stop(); return; }
             if (root) Destroy(root.gameObject);
             Destroy(gameObject);
         }
@@ -66,16 +77,7 @@ namespace RO.Party
             const float gap = 10;
             for (int i = 0; i < n; i++)
             {
-                // yerleşim: 2 → üst/alt; 3 → üst tam genişlik, alt ikiye bölünmüş; 4 → 2×2
-                float x0 = 0, x1 = 1, y0, y1;
-                bool flip;
-                if (n == 2) { y0 = i == 0 ? .5f : 0; y1 = i == 0 ? 1 : .5f; flip = i == 0; }
-                else if (n == 3)
-                {
-                    if (i == 0) { y0 = .5f; y1 = 1; flip = true; }
-                    else { y0 = 0; y1 = .5f; x0 = i == 1 ? 0 : .5f; x1 = i == 1 ? .5f : 1; flip = false; }
-                }
-                else { y0 = i < 2 ? .5f : 0; y1 = i < 2 ? 1 : .5f; x0 = i % 2 == 0 ? 0 : .5f; x1 = i % 2 == 0 ? .5f : 1; flip = i < 2; }
+                ZoneAnchors(n, i, out float x0, out float y0, out float x1, out float y1, out bool flip);
 
                 var host = UI.Node(root, "zone" + i).Fill(x0, y0, x1, y1, gap, gap, gap, gap);
                 var z = new Zone { rt = host };
@@ -109,6 +111,19 @@ namespace RO.Party
                 z.score.rectTransform.Fill(0, 0, 1, 0, 0, -20, 0, -90);
                 zones.Add(z);
             }
+        }
+
+        /// Oyuncu köşeleri: 2 → üst/alt; 3 → üst tam genişlik, alt ikiye bölünmüş; 4 → 2×2. Üsttekiler ters döner.
+        public static void ZoneAnchors(int n, int i, out float x0, out float y0, out float x1, out float y1, out bool flip)
+        {
+            x0 = 0; x1 = 1;
+            if (n == 2) { y0 = i == 0 ? .5f : 0; y1 = i == 0 ? 1 : .5f; flip = i == 0; }
+            else if (n == 3)
+            {
+                if (i == 0) { y0 = .5f; y1 = 1; flip = true; }
+                else { y0 = 0; y1 = .5f; x0 = i == 1 ? 0 : .5f; x1 = i == 1 ? .5f : 1; flip = false; }
+            }
+            else { y0 = i < 2 ? .5f : 0; y1 = i < 2 ? 1 : .5f; x0 = i % 2 == 0 ? 0 : .5f; x1 = i % 2 == 0 ? .5f : 1; flip = i < 2; }
         }
 
         void OnSound(string s)

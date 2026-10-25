@@ -10,6 +10,8 @@ namespace RO.Shoot
 
         ShootSim sim;
         Transform root, hills, hero, bossRoot;
+        BossView boss;
+        int shownBoss = -1;
         Hud hud;
         RectTransform tip;
         SpriteRenderer heroSr, gunSr, bossSr, weaponPill, bossPill;
@@ -38,7 +40,7 @@ namespace RO.Shoot
             sim.WeaponTaken += OnWeapon;
             sim.Fired += OnFired;
             sim.BossHit += OnBossHit;
-            sim.Won += () => App.I.Win("shoot", sim.level, ShootLevels.Count, "Boss devrildi!", sim.coins + " altın topladın, " + sim.hearts + " canla bitirdin.", 45, sim.hearts);
+            sim.Won += () => App.I.Win("shoot", sim.level, ShootLevels.Count, boss.Name + " devrildi!", sim.coins + " altın topladın, " + sim.hearts + " canla bitirdin.", 45, sim.hearts);
             sim.Lost += msg => App.I.Lose(msg);
 
             App.I.UsePerspective(60f, Theme.Get(level).sky);
@@ -141,14 +143,11 @@ namespace RO.Shoot
             bsh.color = new Color(0, 0, 0, 0.35f);
             bsh.transform.localRotation = Quaternion.Euler(90, 0, 0);
             bsh.transform.localScale = new Vector3(8f, 3f, 1);
-            bossSr = RoadKit.Sr(bossRoot, "body", Art.Enemy("slime_spike_rest"));
-            bossSr.color = Art.Hex("#D2A8FF");
-            bossSr.transform.localScale = Vector3.one * 7f;
-            bossSr.transform.localPosition = new Vector3(0, 3.1f, 0);
-            var crown = RoadKit.Sr(bossRoot, "crown", Art.Tile("star"), 1);
-            crown.transform.localScale = Vector3.one * 2f;
-            crown.transform.localPosition = new Vector3(0, 6.8f, -0.1f);
-            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, 8.4f, -0.2f), Art.Hex("#7A2BD8"), 1.1f, out bossLabel);
+            boss = new BossView(bossRoot, sim.level, 7f, 3.1f);
+            bossSr = boss.body;
+            float pillY = BossView.IsGiant(sim.level) ? 8.0f : 6.5f;
+            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, pillY, -0.2f), Art.Hex("#7A2BD8"), 0.75f, out bossLabel);
+
 
             // kahraman
             hero = new GameObject("hero").transform;
@@ -250,6 +249,7 @@ namespace RO.Shoot
 
         void OnBossHit()
         {
+            boss.Hit();
             App.I.Fx.Burst(bossRoot.position + new Vector3(Random.Range(-1.5f, 1.5f), 2.5f + Random.Range(0, 2f), -1.5f), Art.Hex("#E2C2FF"), 2, 4f, 0.25f, -10f, 0.35f);
             UpdateHud();
         }
@@ -296,7 +296,7 @@ namespace RO.Shoot
                 sim.Begin();
             }
             if (Input.GetMouseButtonUp(0)) dragging = false;
-            if (dragging) tx = Mathf.Clamp(spx + (Input.mousePosition.x - sx) / (Screen.width * 0.42f) * ShootSim.MaxX * 1.15f, -ShootSim.MaxX, ShootSim.MaxX);
+            if (dragging) tx = Mathf.Clamp(spx + (Input.mousePosition.x - sx) / (Scr.W * 0.42f) * ShootSim.MaxX * 1.15f, -ShootSim.MaxX, ShootSim.MaxX);
             if (Input.GetKeyDown(KeyCode.LeftArrow)) { sim.Begin(); tx = Mathf.Clamp(tx - 1f, -ShootSim.MaxX, ShootSim.MaxX); }
             if (Input.GetKeyDown(KeyCode.RightArrow)) { sim.Begin(); tx = Mathf.Clamp(tx + 1f, -ShootSim.MaxX, ShootSim.MaxX); }
         }
@@ -366,10 +366,8 @@ namespace RO.Shoot
 
             // boss
             bossRoot.position = new Vector3(0, 0, sim.bossZ);
-            bossLabel.text = sim.bossHp.ToString();
-            RoadKit.FitPill(bossPill, bossLabel);
-            float sq = sim.state == ShootState.Boss ? Mathf.Sin(t * 9f) * 0.3f : Mathf.Sin(t * 2.5f) * 0.15f;
-            bossSr.transform.localScale = new Vector3(7f + sq, 7f - sq, 1);
+            if (shownBoss != sim.bossHp) { shownBoss = sim.bossHp; bossLabel.text = boss.Name + "  " + sim.bossHp; RoadKit.FitPill(bossPill, bossLabel); }
+            boss.Tick(t, Time.deltaTime, sim.state == ShootState.Boss);
             if (sim.bossHp <= 0 && bossRoot.gameObject.activeSelf)
             {
                 App.I.Fx.Burst(bossRoot.position + Vector3.up * 3f, Art.Hex("#D2A8FF"), 60, 10f, 0.6f, -12f, 1.2f);
@@ -381,8 +379,10 @@ namespace RO.Shoot
             for (int i = floats.Count - 1; i >= 0; i--)
             {
                 var f = floats[i];
-                f.life -= dt * 0.9f;
-                f.tm.transform.position += Vector3.up * 2f * dt;
+                f.life -= dt * 1.3f;
+                // kameraya doğru değil, ileri ve biraz yukarı süzülür; böylece büyüyüp ekranı kaplamaz
+                f.tm.transform.position += (Vector3.up * 0.6f + Vector3.forward * (ShootSim.Speed + 2.5f)) * dt;
+                f.tm.transform.localScale = Vector3.one * Mathf.Lerp(0.75f, 1f, f.life);
                 var c = f.tm.color; c.a = Mathf.Clamp01(f.life * 1.4f); f.tm.color = c;
                 if (f.life <= 0) { Destroy(f.tm.gameObject); floats.RemoveAt(i); }
                 else floats[i] = f;

@@ -26,6 +26,7 @@ namespace RO
             if (PrivacyUrl.Length > 0)
                 m.Button("Grey", "Gizlilik politikası", 40, UI.Ink, () => Application.OpenURL(PrivacyUrl), 120);
             m.Button("Grey", "Vazgeç", 40, UI.Ink, m.Close, 120);
+            m.Fit();
         }
 
         static void Choose(Modal m, bool personalized)

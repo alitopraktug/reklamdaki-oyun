@@ -17,9 +17,11 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 • **Renkli Su:** Suları dök, her tüpte tek renk kalsın.
 • **Arı Kalkanı:** Tek bir çizgi çiz, kahramanı arılardan koru.
 
-🏡 **Kasabanı kur:** Kazandığın altınlarla blok blok kendi kasabanı inşa et. Görevleri bitir, yeni sakinler gelsin.
+🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir; her gün hediye sandığı seni bekler.
 
-🎉 **Parti Modu:** 2–4 kişi aynı telefonda: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı.
+🎉 **Parti Modu:** 2–4 kişi aynı telefonda: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
+
+🗣️ **Tabu (beta):** Kırmızı ve Mavi takım, 200 kart, her kartta 5 yasaklı kelime.
 
 ✅ Tamamen ücretsiz: 150 bölümün hepsi, Kasaba ve Parti Modu baştan açık
 ✅ Zorla reklam yok: reklam yalnızca sen istersen oynar (ekstra altın, kaldığın yerden devam)
