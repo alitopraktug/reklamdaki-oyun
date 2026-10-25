@@ -5,7 +5,7 @@ namespace RO.Bee
 {
     /// Arı Kalkanı'nın görünümü ve girdisi. Kurallar BeeSim'de.
     /// Mantıksal dünya 400×600 (y aşağı); Wp() ile dünya koordinatına çevrilir.
-    public class BeeGame : MonoBehaviour, IMiniGame
+    public class BeeGame : MonoBehaviour, IMiniGame, IRevivable
     {
         BeeSim sim;
         Transform root;
@@ -48,6 +48,9 @@ namespace RO.Bee
             Build();
             UpdateHud();
         }
+
+        public bool CanRevive => sim != null && sim.CanRevive;
+        public void Revive() => sim.Revive();
 
         public void Stop()
         {
@@ -230,8 +233,11 @@ namespace RO.Bee
             }
             for (int i = 0; i < bees.Count; i++)
             {
-                var b = sim.bees[i];
                 var sr = bees[i];
+                // reklamla devamda arılar kovana kaçar: fazla görüntüler gizlenir
+                sr.enabled = i < sim.bees.Count;
+                if (!sr.enabled) continue;
+                var b = sim.bees[i];
                 sr.sprite = Art.Enemy(Mathf.Sin(t * 50 + b.ph) > 0 ? "bee_a" : "bee_b");
                 sr.flipX = b.v.x > 0;
                 sr.transform.position = Wp(b.p);

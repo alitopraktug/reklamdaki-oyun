@@ -221,10 +221,29 @@ namespace RO.Shoot
             GateTaken?.Invoke(g);
         }
 
+        /// Kaybedilen an: koşuda mı, boss'un karşısında mı? Reklamla devam bunu kullanır.
+        public ShootState lostAt = ShootState.Ready;
+
         void End(bool win, string msg)
         {
+            if (!win) lostAt = state;
             state = ShootState.End;
             if (win) Won?.Invoke(); else Lost?.Invoke(msg);
+        }
+
+        public bool CanRevive => state == ShootState.End && lostAt != ShootState.Ready;
+
+        /// Reklamla kaldığın yerden devam: iki canla sürer (en çok 2 yıldız), hemen öndeki engeller zararsız geçer,
+        /// boss geldiyse ilk duruş mesafesine geri itilir. Boss'un kaybettiği can geri gelmez.
+        public void Revive()
+        {
+            if (!CanRevive) return;
+            hearts = 2;
+            foreach (var e in ents)
+                if (!e.dead && !e.passed && e.kind != Kind.Gate && e.z - dist < 4f) e.passed = true;
+            if (lostAt == ShootState.Boss) bossZ = dist + StopGap;
+            state = lostAt;
+            lostAt = ShootState.Ready;
         }
 
         /// Basit otomatik pilot: önündeki şeyleri şeritlere göre puanlar ve en iyi şeridi seçer.

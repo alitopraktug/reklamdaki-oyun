@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RO.Shoot
 {
     /// Silahşör'ün 3D görünümü. Kurallar ShootSim'de; burada kahraman, silah, mermiler, hedefler ve kamera var.
-    public class ShootGame : MonoBehaviour, IMiniGame
+    public class ShootGame : MonoBehaviour, IMiniGame, IRevivable
     {
         public bool AutoPlay;
 
@@ -54,6 +54,9 @@ namespace RO.Shoot
             Render(0);
             UpdateCamera(true);
         }
+
+        public bool CanRevive => sim != null && sim.CanRevive;
+        public void Revive() => sim.Revive();
 
         public void Stop()
         {

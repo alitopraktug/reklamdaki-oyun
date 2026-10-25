@@ -85,6 +85,7 @@ namespace RO.Run
                         if (Math.Abs(px - it.x) < it.w) { it.hit = true; count -= it.n; EnemyHit?.Invoke(it); }
                     }
                 }
+                peak = Math.Max(peak, count);
                 if (count <= 0) { count = 0; End(false, "Ordun eridi. Kırmızı kapılardan ve kalabalıklardan uzak dur."); return; }
                 if (end - dist <= 1.4f) { state = RunState.Boss; bt = 0; preFight = count; }
             }
@@ -106,13 +107,41 @@ namespace RO.Run
         /// En iyi oyunla devin önüne gelinebilecek ordu (RunLevels.Create hesaplar) ve oyuncunun gerçekte getirdiği.
         public int par = 1, preFight;
 
-        /// Devin önüne getirilen ordunun en iyi olası orduya oranına göre 1-3 yıldız.
-        public int Stars => preFight >= par * 0.9f ? 3 : preFight >= par * 0.7f ? 2 : 1;
+        /// Devin önüne getirilen ordunun en iyi olası orduya oranına göre 1-3 yıldız; reklamla devam edildiyse en çok 2.
+        public int Stars => Math.Min(revived ? 2 : 3, preFight >= par * 0.9f ? 3 : preFight >= par * 0.7f ? 2 : 1);
+
+        /// Kaybedilen an: koşuda mı, devin karşısında mı? Reklamla devam bunu kullanır.
+        public RunState lostAt = RunState.Ready;
+        public bool revived;
+        int peak;
 
         void End(bool win, string msg)
         {
+            if (!win) lostAt = state;
             state = RunState.End;
             if (win) Won?.Invoke(); else Lost?.Invoke(msg);
+        }
+
+        public bool CanRevive => state == RunState.End && count <= 0 && lostAt != RunState.Ready;
+
+        /// Reklamla kaldığın yerden devam: koşuda ordu o ana kadarki en büyük hâline döner ve hemen önündeki
+        /// kalabalık zararsız geçer; devin karşısında ise ordu devi yenecek kadar toparlanır.
+        public void Revive()
+        {
+            if (!CanRevive) return;
+            if (lostAt == RunState.Boss)
+            {
+                count = Math.Max(start, Math.Max(preFight, boss + boss / 5 + 1));
+                bt = 0;
+            }
+            else
+            {
+                count = Math.Max(start, peak);
+                foreach (var it in items) if (!it.done && !it.isGate && it.z - dist < 3f) it.done = true;
+            }
+            state = lostAt;
+            lostAt = RunState.Ready;
+            revived = true;
         }
 
         /// En iyi yolu seçen otomatik pilot (test ve tanıtım için).

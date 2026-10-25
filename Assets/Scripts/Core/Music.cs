@@ -22,6 +22,11 @@ namespace RO
             I.rendering = Task.Run(() => MusicSynth.Render());
         }
 
+        static bool ducked;
+
+        /// Reklam oynarken müziği kısar.
+        public static void Duck(bool on) => ducked = on;
+
         /// Ayar değişince çağrılır; açma/kapama Update'te yumuşakça yapılır.
         public static void Apply()
         {
@@ -42,7 +47,7 @@ namespace RO
                 rendering = null;
             }
             if (src.clip == null) return;
-            float target = Settings.Music ? Volume : 0;
+            float target = Settings.Music && !ducked ? Volume : 0;
             src.volume = Mathf.MoveTowards(src.volume, target, Time.unscaledDeltaTime * Volume * 2f);
             if (src.volume <= 0 && src.isPlaying && target <= 0) src.Stop();
         }

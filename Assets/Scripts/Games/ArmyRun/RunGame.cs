@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RO.Run
 {
     /// Ordu Koşusu'nun 3D görünümü. Kurallar RunSim'de; burada kamera, sahne, ordu ve girdi var.
-    public class RunGame : MonoBehaviour, IMiniGame
+    public class RunGame : MonoBehaviour, IMiniGame, IRevivable
     {
         const float RoadHalf = RoadKit.RoadHalf;
 
@@ -49,6 +49,9 @@ namespace RO.Run
             Render();
             UpdateCamera(true);
         }
+
+        public bool CanRevive => sim != null && sim.CanRevive;
+        public void Revive() => sim.Revive();
 
         public void Stop()
         {

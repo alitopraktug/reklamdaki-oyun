@@ -170,7 +170,20 @@ namespace RO.Bee
             }
         }
 
-        public int Stars => inkUsed <= L.ink * 0.5f ? 3 : inkUsed <= L.ink * 0.75f ? 2 : 1;
+        /// Harcanan mürekkebe göre 1-3 yıldız; reklamla devam edildiyse en çok 2.
+        public int Stars => Mathf.Min(revived ? 2 : 3, inkUsed <= L.ink * 0.5f ? 3 : inkUsed <= L.ink * 0.75f ? 2 : 1);
+        public bool revived;
+
+        public bool CanRevive => state == BeeState.End && timer > 0;
+
+        /// Reklamla kaldığın yerden devam: o ana kadar çıkan arılar kovana kaçar, kalan süre ve henüz çıkmamış arılar sürer.
+        public void Revive()
+        {
+            if (!CanRevive) return;
+            bees.Clear();
+            state = BeeState.Defend;
+            revived = true;
+        }
     }
 
     public static class BeeLevels

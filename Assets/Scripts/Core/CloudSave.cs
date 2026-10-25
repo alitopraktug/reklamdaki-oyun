@@ -19,13 +19,16 @@ namespace RO
         public const int MaxLevels = 30;
 
         /// Anahtar bulutta "büyük olan kazanır" kuralıyla mı birleşir (ilerleme hiç geri gitmez)?
-        public static bool IsMonotonic(string key) => key.StartsWith("prog_") || key.StartsWith("stars_") || key == "townWelcome";
+        public static bool IsMonotonic(string key) => key.StartsWith("prog_") || key.StartsWith("stars_") || key == "townWelcome" || key == "supporter" || key == "supThanks";
 
         public static IEnumerable<string> IntKeys()
         {
             yield return "coins";
             yield return "partyN";
             yield return "townWelcome";
+            // destek satın alımı bir kez yapılır ve hiç geri alınmaz; teşekkür altını da yalnızca bir kez verilir
+            yield return "supporter";
+            yield return "supThanks";
             foreach (var g in GameIds)
             {
                 yield return "prog_" + g;
@@ -77,7 +80,7 @@ namespace RO
             return s;
         }
 
-        /// İki cihazın paketini birleştirir: ilerleme ve yıldızda büyük olan, altın/kasaba/ayarda en yeni kayıt kazanır.
+        /// İki cihazın paketini birleştirir: ilerleme, yıldız ve destekte büyük olan, altın/kasabada en yeni kayıt kazanır.
         public static SaveSnapshot Merge(SaveSnapshot local, SaveSnapshot remote)
         {
             if (remote == null) return local;

@@ -14,6 +14,22 @@ namespace RO
         void Stop();
     }
 
+    /// Reklamla "kaldığın yerden devam" destekleyen oyunlar (Ordu Koşusu, Silahşör, Arı Kalkanı).
+    public interface IRevivable
+    {
+        bool CanRevive { get; }
+        void Revive();
+    }
+
+    /// Sonuç ekranındaki isteğe bağlı ödül düğmesi.
+    public class RewardOffer
+    {
+        public Reward kind;
+        public string label;
+        public int coins;
+        public Action<int> granted;
+    }
+
     public class GameDef
     {
         public string id, title, desc, icon;
@@ -68,6 +84,9 @@ namespace RO
             // bulut kaydı: menü kurulmadan önce çekilir ki ilerleme doğru görünsün
             var cloud = gameObject.AddComponent<CloudSync>();
             cloud.Pulled += () => { if (menu != null && menu.gameObject.activeSelf) RefreshMenu(); };
+            // para kazanma: bulut çekildikten sonra kurulur ki destekçi durumu doğru okunsun
+            Monetize.Init(gameObject).Changed += () => { if (menu != null && menu.gameObject.activeSelf) RefreshMenu(); };
+            cloud.Pulled += Monetize.I.Reload;
 
             Cam = Camera.main;
             if (Cam == null)
@@ -274,6 +293,24 @@ namespace RO
             var ct = UI.Txt(pill.transform, Save.Coins.ToString(), 48, Color.white, TextAnchor.MiddleRight);
             ct.rectTransform.Fill(0, 0, 1, 1, 90, 4, 28, 0);
 
+            // destek ekranı: destekçiyse sarı kalp
+            bool supporter = Monetize.I.sim.supporter;
+            var heartBtn = UI.Btn(top, Art.Ui(supporter ? "Yellow" : "Blue", "button_square_depth_gradient"), null, 0, Color.white, () => SupportPanel.Show(Canvas.transform));
+            heartBtn.GetComponent<RectTransform>().At(0, .5f, 0, .5f, 130, 0, 110, 110);
+            var heart = UI.Img(heartBtn.transform, Art.Tile("heart"), Color.white, "heart");
+            heart.rectTransform.Fill(0, 0, 1, 1, 18, 24, 18, 12);
+
+            // günlük bonus altın: reklamla ya da destekçiye reklamsız
+            if (Monetize.I.CanOffer(Reward.Bonus))
+            {
+                var bonus = UI.Btn(top, Art.Ui("Green", "button_rectangle_depth_gradient"), "+" + SupportSim.BonusCoins, 44, UI.Ink,
+                    () => Monetize.I.Offer(Reward.Bonus, 0, c => { Sfx.Play("coin"); Toast.Show("+" + c + " altın!"); RefreshMenu(); }));
+                bonus.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -280, 0, 210, 100);
+                bonus.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 60, 16, 10, 4);
+                var play = UI.Img(bonus.transform, Art.Ui("Extra", supporter ? "icon_arrow_up_dark" : "icon_play_dark"), Color.white);
+                play.rectTransform.At(0, .5f, 0, .5f, 18, 6, 44, 44);
+            }
+
             // logo
             var logo = UI.Node(menuContent, "Logo");
             UI.Size(logo, 330);
@@ -476,6 +513,7 @@ namespace RO
             menu.gameObject.SetActive(false);
             curDef = d;
             curLevel = level;
+            Monetize.I.LevelStarted();
             current = d.create();
             current.Begin(level);
             if (intro && d.levels > 0)
@@ -582,7 +620,13 @@ namespace RO
                 Sfx.Play("magic");
                 bool next = level + 1 < total;
                 if (!next) { title = "Hepsi bitti!"; text = "Bu oyunun " + total + " bölümünü de bitirdin. " + text; }
-                ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars);
+                var offer = new RewardOffer
+                {
+                    kind = Reward.DoubleCoins,
+                    coins = r,
+                    label = (Monetize.I.sim.NeedsAd ? "Reklam izle: +" : "Hediye: +") + r + " altın",
+                };
+                ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars, offer);
             }));
         }
 
@@ -591,7 +635,22 @@ namespace RO
             Sfx.Play("hurt");
             Haptics.Buzz();
             Shake(0.8f);
-            StartCoroutine(Later(0.7f, () => ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart)));
+            StartCoroutine(Later(0.7f, () =>
+            {
+                RewardOffer offer = null;
+                if (current is IRevivable rv && rv.CanRevive)
+                    offer = new RewardOffer
+                    {
+                        kind = Reward.Continue,
+                        label = Monetize.I.sim.NeedsAd ? "Reklam izle, devam et" : "Kaldığın yerden devam",
+                        granted = _ =>
+                        {
+                            if (resultRoot) Destroy(resultRoot.gameObject);
+                            if (current is IRevivable r2 && r2.CanRevive) { r2.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
+                        },
+                    };
+                ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart, 3, offer);
+            }));
         }
 
         IEnumerator Later(float s, Action a)
@@ -600,8 +659,10 @@ namespace RO
             a();
         }
 
-        void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3)
+        void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3, RewardOffer offer = null)
         {
+            if (offer != null && !Monetize.I.CanOffer(offer.kind)) offer = null;
+            float extra = offer != null ? 160 : 0;
             if (resultRoot) Destroy(resultRoot.gameObject);
             resultRoot = UI.Node(Canvas.transform, "Result").Fill(0, 0, 1, 1);
             var dim = UI.Img(resultRoot, null, new Color(0.02f, 0.06f, 0.2f, 0.7f), "dim");
@@ -610,10 +671,10 @@ namespace RO
 
             var panel = UI.Panel(resultRoot, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
             var host = (RectTransform)panel.transform.parent;
-            host.At(.5f, .5f, .5f, .5f, 0, -20, 900, win ? 900 : 760);
+            host.At(.5f, .5f, .5f, .5f, 0, -20, 900, (win ? 900 : 760) + extra);
             host.gameObject.AddComponent<Pop>();
             var ribbon = UI.Img(panel.transform, Art.RoundRect("ribbon", 128, 64, 30, Art.Hex("#1B3FB8"), Art.Hex("#16359E"), Color.clear, 0), Color.white, "inner");
-            ribbon.rectTransform.Fill(0, 0, 1, 1, 40, 230, 40, win ? 220 : 120);
+            ribbon.rectTransform.Fill(0, 0, 1, 1, 40, 230 + extra, 40, win ? 220 : 120);
 
             if (win)
             {
@@ -643,6 +704,24 @@ namespace RO
             if (win && stars < 3)
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Tekrar", 48, Color.white, Restart);
             UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { Destroy(resultRoot.gameObject); onGo(); });
+
+            // isteğe bağlı ödül: reklam izle (destekçiye reklamsız) → altını ikiye katla ya da kaldığın yerden devam
+            if (offer != null)
+            {
+                Button ad = null;
+                ad = UI.Btn(panel.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), offer.label, 44, UI.Ink, () =>
+                    Monetize.I.Offer(offer.kind, offer.coins, coins =>
+                    {
+                        if (ad) Destroy(ad.gameObject);
+                        if (coins > 0) { Sfx.Play("coin"); m.text = msg.Replace("+" + offer.coins + " altın", "+" + (offer.coins + coins) + " altın"); }
+                        offer.granted?.Invoke(coins);
+                    }));
+                ad.GetComponent<RectTransform>().Fill(0, 0, 1, 0, 60, 200, 60, -340);
+                ad.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 90, 18, 20, 4);
+                var icon = UI.Img(ad.transform, Art.Ui("Extra", Monetize.I.sim.NeedsAd ? "icon_play_dark" : "icon_arrow_up_dark"), Color.white);
+                icon.rectTransform.At(0, .5f, 0, .5f, 30, 6, 50, 50);
+                ad.gameObject.AddComponent<Breathe>();
+            }
         }
     }
 }

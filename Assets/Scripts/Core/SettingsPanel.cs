@@ -24,7 +24,7 @@ namespace RO
 
             var panel = UI.Panel(root, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
             var host = (RectTransform)panel.transform.parent;
-            host.At(.5f, .5f, .5f, .5f, 0, 0, 920, 1340);
+            host.At(.5f, .5f, .5f, .5f, 0, 0, 920, 1660);
             host.gameObject.AddComponent<Pop>();
 
             var ribbon = UI.Img(panel.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "ribbon");
@@ -52,6 +52,20 @@ namespace RO
                 Guide.Show(canvas);
             });
             UI.Size(guide, 140);
+
+            var support = UI.Btn(list, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Monetize.I.sim.supporter ? "Destekçisin, teşekkürler!" : "Reklamsız + Destek", 50, UI.Ink, () =>
+            {
+                sp.Close();
+                SupportPanel.Show(canvas);
+            });
+            UI.Size(support, 140);
+
+            var ads = UI.Btn(list, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Reklam tercihleri", 50, Color.white, () =>
+            {
+                sp.Close();
+                ConsentPanel.Show(canvas, null);
+            });
+            UI.Size(ads, 140);
 
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var save = UI.Txt(list, cloudOn ? "İlerlemen " + CloudSync.I.store.Name + " ile cihazların arasında eşitlenir." : "İlerlemen bu cihazda saklanır.", 34, UI.Soft, TextAnchor.MiddleCenter, false);
