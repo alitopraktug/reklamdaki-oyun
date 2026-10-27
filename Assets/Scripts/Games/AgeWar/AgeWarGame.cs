@@ -310,7 +310,7 @@ namespace RO.War
             var row2 = UI.Node(panel, "actions").Fill(0, 0, 1, 0, 40, 30, 40, -136);
             var hl2 = row2.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl2.spacing = 18; hl2.childControlWidth = hl2.childControlHeight = true; hl2.childForceExpandWidth = hl2.childForceExpandHeight = true;
-            evoBtn = UI.Btn(row2, Art.Ui("Yellow", "button_rectangle_depth_gradient"), null, 0, UI.Ink, () => { if (!sim.Evolve()) Toast.Show("Çağ atlamak için daha çok tecrübe topla."); else BuildBase(playerBase, sim.age, false); });
+            evoBtn = UI.Btn(row2, Art.Ui("Yellow", "button_rectangle_depth_gradient"), null, 0, UI.Ink, () => { if (!sim.Evolve()) Toast.Show(sim.XpReady ? "Çağ atlamak için " + sim.EvolveCost + " altın gerekli." : "Çağ atlamak için daha çok tecrübe topla."); else BuildBase(playerBase, sim.age, false); });
             evoFill = FillBar(evoBtn.transform, new Color(1, 1, 1, .35f));
             evoText = UI.Txt(evoBtn.transform, "", 30, UI.Ink);
             evoText.rectTransform.Fill(0, 0, 1, 1, 10, 16, 10, 4);
@@ -592,7 +592,7 @@ namespace RO.War
 
             evoFill.Fill(0, 0, sim.EvolveProgress, 1);
             evoFill.offsetMin = new Vector2(8, 14); evoFill.offsetMax = new Vector2(-8, -8);
-            evoText.text = sim.age >= AgeWarSim.Ages.Length - 1 ? "Son çağ!" : sim.CanEvolve ? "ÇAĞ ATLA!" : "Tecrübe " + Mathf.RoundToInt(sim.EvolveProgress * 100) + "%";
+            evoText.text = sim.age >= AgeWarSim.Ages.Length - 1 ? "Son çağ!" : sim.CanEvolve ? "ÇAĞ ATLA! · " + sim.EvolveCost : sim.XpReady ? "Çağ için " + sim.EvolveCost + " altın" : "Tecrübe " + Mathf.RoundToInt(sim.EvolveProgress * 100) + "%";
             var br = evoBtn.GetComponent<Breathe>();
             if (sim.CanEvolve && br == null) evoBtn.gameObject.AddComponent<Breathe>(); else if (!sim.CanEvolve && br != null) Destroy(br);
             float sp = 1 - sim.specialCd / AgeWarSim.SpecialCooldown;

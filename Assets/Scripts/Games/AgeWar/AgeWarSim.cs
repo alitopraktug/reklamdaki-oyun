@@ -102,7 +102,7 @@ namespace RO.War
         public const float WaveFirst = 35, WaveEvery = 45, WaveGold = 6, LongTimeMul = 1.6f;
         public const int WaveFromLevel = 2, GunFromLevel = 5;
         public const float GunRange = 24, GunRate = 1.2f, GunDmgMul = 1.5f;
-        public const float OvertimeAt = 300, LongOvertimeAt = 960, OvertimeRate = 0.004f;   // uzatmada iki üs de saniyede canının %0,4'ünü kaybeder
+        public const float OvertimeAt = 300, LongOvertimeAt = 660, OvertimeRate = 0.004f;   // uzatmada iki üs de saniyede canının %0,4'ünü kaybeder
         public const int MaxLegends = 2;   // efsaneler nüfusa sayılmaz ama aynı anda en fazla 2 tane
 
         public AgeWarSim(int level, int seed, bool longWar = false)
@@ -138,7 +138,11 @@ namespace RO.War
         // boss fazladan gelir almaz; gücü üssünden ve devlerinden gelir. Uzun savaşta düşman daha yavaş kazanır ama zamanla hırslanır
         public float EnemyIncome => (6f + enemyAge * 4.5f) * (0.5f + diff * 1.4f)
             * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : 1f);
-        public bool CanEvolve => age < Ages.Length - 1 && xp >= EvolveNeed;
+        /// Çağ atlamanın altın bedeli: "şimdi asker mi, biriktirip çağ mı?" kararı.
+        public static readonly int[] EvolveGold = { 40, 150, 400 };
+        public int EvolveCost => age >= Ages.Length - 1 ? 0 : EvolveGold[age];
+        public bool XpReady => age < Ages.Length - 1 && xp >= EvolveNeed;
+        public bool CanEvolve => XpReady && gold >= EvolveCost;
         public float EvolveProgress => age >= Ages.Length - 1 ? 1 : Math.Min(1f, xp / (float)EvolveNeed);
         public const float SpecialCooldown = 30;
         public bool SpecialReady => specialCd <= 0;
@@ -329,6 +333,7 @@ namespace RO.War
         {
             if (!CanEvolve || state != WState.Play) return false;
             xp -= EvolveNeed;
+            gold -= EvolveCost;
             age++;
             baseHp = Math.Min(baseMax, baseHp + 250 * (baseMax / BaseHp));   // çağ atlayınca üs biraz onarılır
             Evolved?.Invoke(0);
@@ -358,7 +363,7 @@ namespace RO.War
             specialCd = Math.Max(0, specialCd - dt);
 
             // düşman yapay zekası: zamanla çağ atlar, altın biriktirip karışık birlik yollar
-            float evolveAt = ((100 - diff * 50) * (enemyAge + 1) + (level < 4 ? 200 : 0)) * (longWar ? LongEnemyAgeMul : 1f);   // ilk savaşlarda düşman geç çağ atlar
+            float evolveAt = ((100 - diff * 50) * (enemyAge + 1) + (level < 4 ? 200 : 0)) * 1.15f * (longWar ? LongEnemyAgeMul : 1f);   // ilk savaşlarda düşman geç çağ atlar
             if (enemyAge < Ages.Length - 1 && t > evolveAt) { enemyAge++; Evolved?.Invoke(1); }
             enemySpawnT -= dt;
             // dalga: düşman belli aralıklarla ek altınla birkaç askeri art arda yollar

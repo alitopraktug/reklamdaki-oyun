@@ -214,23 +214,27 @@ public static class AgeWarVerify
         int n = 0;
         for (int i = 0; i < 60 * (longWar ? 1800 : 600) && s.state == WState.Play; i++)
         {
-            if (mode == 1) { if (s.CanEvolve) s.Evolve(); s.Buy(0); }
+            if (mode == 1) { if (s.CanEvolve) s.Evolve(); if (!s.XpReady) s.Buy(0); }   // tecrübe dolunca çağ için biriktirir
             else if (mode == 0)
             {
                 if (s.CanEvolve) s.Evolve();
+                bool saving = s.XpReady && s.Population(0) >= 4;   // çağ altınını biriktir (ordu çok azsa yine asker al)
                 if (s.SpecialReady && s.Population(1) >= 3) s.UseSpecial();
-                for (int slot = 0; slot < (s.age >= 1 ? 2 : 1); slot++)
+                if (!saving)
                 {
-                    int c = s.TowerCostFor(slot);
-                    if (c < int.MaxValue && s.gold >= c + AgeWarSim.Units[s.age][1].cost) s.BuildTower(slot);
+                    for (int slot = 0; slot < (s.age >= 1 ? 2 : 1); slot++)
+                    {
+                        int c = s.TowerCostFor(slot);
+                        if (c < int.MaxValue && s.gold >= c + AgeWarSim.Units[s.age][1].cost) s.BuildTower(slot);
+                    }
+                    if (s.gold >= AgeWarSim.Units[s.age][3].cost && s.CanBuy(3)) s.Buy(3);
                 }
-                if (s.gold >= AgeWarSim.Units[s.age][3].cost && s.CanBuy(3)) s.Buy(3);
                 int want = n % 7 < 3 ? 0 : n % 7 < 5 ? 1 : n % 7 < 6 ? 2 : 3;
                 int ef = s.Focus(1);
                 if (ef >= 0 && n % 2 == 1) want = AgeWarSim.CounterOf(ef);
                 if (want == 3 && s.gold < AgeWarSim.Units[s.age][3].cost) want = 0;
                 if (s.gold < AgeWarSim.Units[s.age][want].cost && s.Population(0) < 3) want = 0;
-                if (s.Buy(want)) n++;
+                if (!saving && s.Buy(want)) n++;
             }
             else s.Buy(0);
             s.Step(1 / 30f);
