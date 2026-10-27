@@ -259,6 +259,22 @@ public class QaDriver : MonoBehaviour
             Time.timeScale = 1;
             yield return Wait(1.6f); Shot(tag + "_e_result");
         }
+        else if (id == "war")
+        {
+            // bot: çağ atlar, karışık birlik gönderir, kalabalığa özel saldırı
+            var sim = (RO.War.AgeWarSim)Field(cur, "sim");
+            Time.timeScale = 3f;
+            int n = 0;
+            for (float w = 0; w < 9f && sim.state == RO.War.WState.Play; w += Time.unscaledDeltaTime)
+            {
+                if (sim.CanEvolve) sim.Evolve();
+                if (sim.SpecialReady && sim.Population(1) >= 3) sim.UseSpecial();
+                if (sim.Buy(n % 6 < 3 ? 0 : n % 6 < 5 ? 1 : 2)) n++;
+                yield return null;
+            }
+            Time.timeScale = 1;
+            yield return Wait(0.3f); Shot(tag + "_c_mid");
+        }
         else if (id == "bee")
         {
             var sim = (RO.Bee.BeeSim)Field(cur, "sim");

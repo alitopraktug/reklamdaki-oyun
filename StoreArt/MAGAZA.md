@@ -10,7 +10,8 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 
 **Reklamdaki Oyun'da hepsi gerçekten var. Üstelik arkadaşlarınla aynı telefonda da oynayabilirsin.**
 
-🎯 **5 oyun, 150 bölüm**
+🎯 **6 oyun, 170 bölüm**
+⚔️ **Çağlar Boyu Savaş:** Asker gönder, tecrübe topla; Taş Devri’nden Geleceğe çağ atla ve düşman üssünü yık. 20 savaş, 2 dev boss.
 • **Pim Çek:** Pimleri doğru sırayla çek, altın kahramana, lav uzağa.
 • **Ordu Koşusu:** Matematik kapılarından geç, ordunu büyüt, sondaki devi yen.
 • **Silahşör:** Koş, ateş et, kapılarla güçlen, yeni silahlar kap.
@@ -26,7 +27,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 
 🗣️ **Tabu (beta):** Kırmızı ve Mavi takım, 200 kart, her kartta 5 yasaklı kelime.
 
-✅ Tamamen ücretsiz: 150 bölümün hepsi, Kasaba ve Parti Modu baştan açık
+✅ Tamamen ücretsiz: 170 bölümün hepsi, Kasaba ve Parti Modu baştan açık
 ✅ Zorla reklam yok: reklam yalnızca sen istersen oynar (ekstra altın, kaldığın yerden devam)
 ✅ İnternet olmadan da oynanır
 ✅ İstersen tek seferlik "Reklamsız + Destek" ile ödülleri reklam izlemeden al
@@ -35,7 +36,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 ✅ Her gün yeni ödüller: 7 günlük giriş serisi, 3 günlük görev, yıldız sandıkları
 
 ## Anahtar kelimeler (App Store, en fazla 100 karakter, virgülle)
-`pim çek,ordu koşusu,su ayırma,arı,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun,zeka`
+`pim çek,çağlar savaşı,ordu koşusu,su ayırma,arı,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun,zeka`
 
 ## Kategori ve yaş
 - **Kategori:** Oyunlar → Bulmaca (ikincil: Gündelik / Casual)

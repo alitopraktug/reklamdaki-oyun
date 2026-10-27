@@ -15,7 +15,7 @@ namespace RO
             {
                 var th = Theme.Get(w * 10);
                 bool open = w * 10 <= done;
-                var head = UI.Txt(m.rows, (w * 10 + 1) + "–" + Mathf.Min(d.levels, w * 10 + 10) + "  ·  " + th.name, 40, open ? UI.Sun : new Color(1, 1, 1, .45f), TextAnchor.LowerLeft);
+                var head = UI.Txt(m.rows, (w * 10 + 1) + "–" + Mathf.Min(d.levels, w * 10 + 10) + "  ·  " + (d.id == "war" ? (w == 0 ? "İlk savaşlar" : "Büyük savaşlar") : th.name), 40, open ? UI.Sun : new Color(1, 1, 1, .45f), TextAnchor.LowerLeft);
                 UI.Size(head, 64);
 
                 var grid = UI.Node(m.rows, "World" + w);

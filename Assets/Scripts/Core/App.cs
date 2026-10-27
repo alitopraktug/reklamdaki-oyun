@@ -123,6 +123,7 @@ namespace RO
             Games.Add(new GameDef { id = "shoot", title = "Silahşör", desc = "Koş, ateş et, kapılarla güçlen. Sandıkları kır, yeni silah kap.", icon = "gun", levels = Shoot.ShootLevels.Count, ready = true, create = () => new GameObject("ShootGame").AddComponent<Shoot.ShootGame>() });
             Games.Add(new GameDef { id = "sort", title = "Renkli Su", desc = "Suları dök, her tüpte tek renk kalsın.", icon = "Tiles/gem_blue", levels = Sort.SortSim.Count, ready = true, create = () => new GameObject("SortGame").AddComponent<Sort.SortGame>() });
             Games.Add(new GameDef { id = "bee", title = "Arı Kalkanı", desc = "Bir çizgi çiz, kahramanı arılardan koru.", icon = "Enemies/bee_a", levels = Bee.BeeLevels.Count, ready = true, create = () => new GameObject("BeeGame").AddComponent<Bee.BeeGame>() });
+            Games.Add(new GameDef { id = "war", title = "Çağlar Boyu Savaş", desc = "Asker gönder, düşman üssünü yık. Tecrübe topla, Taş Devri'nden Gelecek'e çağ atla.", icon = "Characters/character_purple_front", levels = War.AgeWarSim.Levels, ready = true, create = () => new GameObject("AgeWarGame").AddComponent<War.AgeWarGame>() });
             Games.Add(new GameDef { id = "town", title = "Kasabam", desc = "Kazandığın altınla bina kur ve geliştir. Binalar sen yokken de altın biriktirir.", icon = "Tiles/bricks_brown", levels = 0, ready = true, create = () => new GameObject("TownGame").AddComponent<Town.TownGame>() });
             Games.Add(new GameDef { id = "party", title = "Parti Modu", desc = "Aynı telefonda 2–4 kişi: refleks oyunları ve arabalı yarışlar.", icon = "Tiles/hud_player_pink", levels = 0, ready = true, create = () => new GameObject("PartyGame").AddComponent<Party.PartyGame>() });
         }
@@ -680,6 +681,7 @@ namespace RO
                 case "shoot": return (Art.Hex("#9B7BFF"), Art.Hex("#6A47E0"), Art.Hex("#2A1673"));
                 case "sort": return (Art.Hex("#3ED6C1"), Art.Hex("#1AA593"), Art.Hex("#0A4A42"));
                 case "bee": return (Art.Hex("#FFB52E"), Art.Hex("#E88A12"), Art.Hex("#6B3A05"));
+                case "war": return (Art.Hex("#E8554A"), Art.Hex("#B8322B"), Art.Hex("#4A0F0C"));
                 default: return (Art.Hex("#3F82FF"), Art.Hex("#2552D8"), Art.Hex("#0B1D63"));
             }
         }

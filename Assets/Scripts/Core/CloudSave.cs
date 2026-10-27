@@ -15,7 +15,7 @@ namespace RO
         public readonly Dictionary<string, string> values = new Dictionary<string, string>();
         public long savedAt;
 
-        static readonly string[] GameIds = { "pin", "run", "shoot", "sort", "bee" };
+        static readonly string[] GameIds = { "pin", "run", "shoot", "sort", "bee", "war" };
         public const int MaxLevels = 30;
 
         /// Anahtar bulutta "büyük olan kazanır" kuralıyla mı birleşir (ilerleme hiç geri gitmez)?
