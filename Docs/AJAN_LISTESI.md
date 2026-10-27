@@ -4,10 +4,10 @@
 
 ## İlk açılış ve menü (6/10)
 - [x] P1 Rehberden sonra doğrudan Pim Çek 1 açılsın (menüye uğramadan)
-- P1 Pim Çek 1'de el ipucu ("Bu pimi çek!"); ilk bölüm kaybedilmesin
+- [x] P1 Pim Çek 1'de el ipucu ("Bu pimi çek!"); ilk bölüm kaybedilmesin
 - P1 İlk 3 bölüm boyunca sonuç ekranında yalnızca "Sonraki bölüm"
 - P1 Rehber tek sayfa; diğer tanıtımlar ilgili özellik ilk açılınca
-- P1 Kademeli açılım: 3 bölümde günlük ödül + diğer oyunlar, 5'te görev + kasaba, 8'de parti/Tabu/boss
+- [x] P1 Kademeli açılım: 3 bölümde günlük ödül + diğer oyunlar, 5'te görev + kasaba, 8'de parti/Tabu/boss
 - P1 Aynı anda tek nabız atan (Breathe) öğe
 - P2 Günlük/görev kartları katlanır şerit; üst satır sadeleşsin; logo küçülsün; açılış 0,7 sn
 - P2 Oyun kartında "reklamdaki hâli" animasyonlu önizleme
@@ -27,8 +27,8 @@
 - [x] P1 Dev savaşında dokunma bonusu (boss canının en çok %20'si)
 - P1 Gecikmeli bedelli kapılar (büyük + arkasında kalabalık)
 - [x] P1 Karar aralığı 7–9 birim, bölüm uzunluğu (90 + k·5)
-- P1 Silahşör boss'u şerit saldırısı (uyarılı), kaçmak işe yarasın
-- P1 Altınla kalıcı silah yükseltmesi; boss öncesi "tahmini hasar / boss canı" çubuğu
+- [x] P1 Silahşör boss'u şerit saldırısı (uyarılı), kaçmak işe yarasın
+- [x] P1 Altınla kalıcı silah yükseltmesi (5 kademe, 150×kademe; tahmini hasar çubuğu kaldı); boss öncesi "tahmini hasar / boss canı" çubuğu
 - P2 Hareketli kapı/kalabalık, ateş eden/kalkanlı düşman, patlayan varil, iki sandıktan seçim, somut kaybetme mesajı, kalabalık hissi (250 asker, kamera geri çekilir), vuruş hissi
 
 ## Arı Kalkanı (6) ve Çağlar Boyu Savaş (5)

@@ -34,6 +34,9 @@ namespace RO.Shoot
         {
             sim = ShootLevels.Create(level);
             sim.hearts += Town.TownPerks.Now.ExtraHearts;   // Çiftlik 3. seviye: +1 can
+            sim.dmgLvl += GunLevel;                            // altınla alınan kalıcı silah gücü
+            sim.SlamWarned += OnSlamWarn;
+            sim.Slammed += OnSlam;
             sim.EntHit += OnHit;
             sim.EntDestroyed += OnDestroyed;
             sim.PlayerHurt += OnHurt;
@@ -47,6 +50,11 @@ namespace RO.Shoot
             App.I.UsePerspective(60f, Theme.Get(level).sky);
             hud = App.I.ShowHud("Silahşör · Bölüm " + (level + 1), "Sürükle; silahın kendiliğinden ateş eder.");
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
+            if (GunLevel < GunMax)
+            {
+                upg = UI.Btn(hud.root, Art.Ui(Save.Coins >= GunCost ? "Green" : "Grey", "button_rectangle_depth_gradient"), "Silah gücü " + (GunLevel + 1) + " · " + GunCost + " altın", 40, UI.Ink, BuyGun);
+                upg.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, 0, -170, 600, 120);
+            }
 
             root = new GameObject("ShootWorld").transform;
             root.SetParent(App.I.World, false);
@@ -217,6 +225,50 @@ namespace RO.Shoot
             UpdateHud();
         }
 
+        // ------------------------------------------------------------ kalıcı silah gücü ve boss yumruğu
+
+        public const int GunMax = 5;
+        public static int GunLevel { get => PlayerPrefs.GetInt("shootGun", 0); set { PlayerPrefs.SetInt("shootGun", value); PlayerPrefs.Save(); } }
+        public static int GunCost => 150 * (GunLevel + 1);
+        UnityEngine.UI.Button upg;
+        UnityEngine.UI.Image warn;
+
+        void BuyGun()
+        {
+            if (sim.state != ShootState.Ready || GunLevel >= GunMax) return;
+            int cost = GunCost;
+            if (Save.Coins < cost) { Toast.Show(cost + " altın gerekiyor."); return; }
+            Save.Coins -= cost;
+            GunLevel++;
+            sim.dmgLvl++;
+            Sfx.Play("coin");
+            Toast.Show("Silah gücü " + GunLevel + "! Her mermi +" + GunLevel + " hasar.");
+            Destroy(upg.gameObject);
+            UpdateHud();
+        }
+
+        void OnSlamWarn(int side)
+        {
+            if (warn) Destroy(warn.gameObject);
+            warn = UI.Img(hud.root, null, new Color(1, 0.15f, 0.1f, 0.35f), "slamWarn");
+            warn.rectTransform.Fill(side < 0 ? 0 : .5f, 0, side < 0 ? .5f : 1, .75f);
+            var t = UI.Stroke(UI.Txt(warn.transform, "KAÇ!", 120, Color.white), Art.Hex("#7A0A0A"), 6);
+            t.rectTransform.Fill(0, 0, 1, 1);
+            Sfx.Play("hurt", 0.35f, 1.6f);
+        }
+
+        void OnSlam(int side, bool hit)
+        {
+            if (warn) Destroy(warn.gameObject);
+            App.I.Shake(hit ? 1f : 0.4f);
+            if (!hit) { FloatText("KAÇTIN!", UI.Sun, hero.position + Vector3.up * 3f, 1f); Sfx.Play("bump", 0.6f, 0.7f); return; }
+            hurtT = 0.5f;
+            App.I.Fx.Burst(hero.position + Vector3.up, Art.Hex("#FF4A4A"), 26, 7f, 0.4f, -14f, 0.8f);
+            FloatText("−1 CAN", Art.Hex("#FF8A80"), hero.position + Vector3.up * 3f, 1f);
+            Sfx.Play("hurt", 0.8f);
+            UpdateHud();
+        }
+
         void OnHurt(Ent e)
         {
             if (views.TryGetValue(e, out var v)) v.go.SetActive(false);
@@ -273,6 +325,8 @@ namespace RO.Shoot
         void Update()
         {
             if (sim == null) return;
+            if (upg && sim.state != ShootState.Ready) Destroy(upg.gameObject);
+            if (warn) warn.color = new Color(1, 0.15f, 0.1f, 0.2f + 0.25f * Mathf.Abs(Mathf.Sin(t * 14f)));
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             t += dt;
             HandleInput();

@@ -122,6 +122,13 @@ namespace RO.Pin
 
             // pimler
             foreach (var kv in sim.pins) pinViews[kv.Key] = MakePin(kv.Value);
+            // ilk bölüm öğretici: doğru pimin halkasının üstünde zıplayan ok
+            if (level == 0 && pinViews.TryGetValue(1, out var first))
+            {
+                guide = Sr("guide", Art.Ui("Yellow", "arrow_basic_s"), 40, root);
+                guide.transform.localScale = Vector3.one * cs * 3.2f;
+                guideAt = first.ring.transform.position + new Vector3(0, cs * 3.6f, 0);
+            }
 
             // canavar
             if (sim.mon.valid)
@@ -213,8 +220,14 @@ namespace RO.Pin
 
         public void DebugPull(int id) { if (sim.pins.ContainsKey(id)) Pull(id); }
 
+        SpriteRenderer guide;
+        Vector3 guideAt;
+
         void Pull(int id)
         {
+            // ilk bölüm kaybedilmesin: önce parlayan pim
+            if (level == 0 && id != 1 && sim.pins.ContainsKey(1)) { Toast.Show("Önce okun gösterdiği pimi çek!"); return; }
+            if (guide && id == 1) Destroy(guide.gameObject);
             sim.RemovePin(id);
             if (pinViews.TryGetValue(id, out var v)) v.removing = true;
             Sfx.Play("disappear", 0.8f, Random.Range(0.95f, 1.1f));
@@ -226,6 +239,7 @@ namespace RO.Pin
         {
             if (sim == null) return;
             t += Time.deltaTime;
+            if (guide) guide.transform.position = guideAt + new Vector3(0, Mathf.Abs(Mathf.Sin(t * 5f)) * cs * 1.2f, 0);
             if (!sim.done && Input.GetMouseButtonDown(0) && !App.I.PointerOverUI())
             {
                 var w = App.I.Cam.ScreenToWorldPoint(Input.mousePosition);

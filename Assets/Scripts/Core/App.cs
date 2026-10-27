@@ -370,19 +370,35 @@ namespace RO
             var sub = UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 34, UI.Soft, TextAnchor.UpperLeft, false);
             UI.Size(sub, 60);
 
+            // kademeli açılım: yeni oyuncu her şeyi birden görmesin. 3 bölümde günlük ödül ve diğer oyunlar,
+            // 5'te görevler ve kasaba, 8'de parti, Tabu ve boss koleksiyonu
+            int played = MenuUnlock.Played(Games);
             ContinueCard();
-            DailyStrip();
-            QuestCard();
+            if (played >= MenuUnlock.Daily) DailyStrip();
+            if (played >= MenuUnlock.Quests) QuestCard();
 
             // arkadaşlarla oynanan kısım öne: oyunu en çok yayan bu
-            SectionLabel("ARKADAŞLARLA");
-            GameCard(Games.Find(g => g.id == "party"));
-            TabuCard(Games.Find(g => g.id == "party"));
+            if (played >= MenuUnlock.Party)
+            {
+                SectionLabel("ARKADAŞLARLA");
+                GameCard(Games.Find(g => g.id == "party"));
+                TabuCard(Games.Find(g => g.id == "party"));
+            }
             SectionLabel("TEK KİŞİLİK");
-            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
-            BossShelf();
-            SectionLabel("KASABAM");
-            TownCard(Games.Find(g => g.id == "town"));
+            foreach (var d in Games)
+                if (d.id != "party" && d.id != "town" && (played >= MenuUnlock.Games || d.id == "pin" || Save.Progress(d.id) > 0)) GameCard(d);
+            if (played >= MenuUnlock.Party) BossShelf();
+            if (played >= MenuUnlock.Quests)
+            {
+                SectionLabel("KASABAM");
+                TownCard(Games.Find(g => g.id == "town"));
+            }
+            string nextUnlock = MenuUnlock.NextText(played);
+            if (nextUnlock != null)
+            {
+                var lockT = UI.Txt(menuContent, nextUnlock, 36, UI.Sun, TextAnchor.MiddleCenter, false);
+                UI.Size(lockT, 120);
+            }
 
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var foot = UI.Txt(menuContent, cloudOn ? "İlerlemen bu cihazda ve " + CloudSync.I.store.Name + " üzerinde saklanır." : "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);

@@ -65,6 +65,12 @@ namespace RO.Shoot
         public event Action<int> WeaponTaken;
         public event Action BossHit, Won;
         public event Action<string> Lost;
+        /// Boss şerit saldırısı: önce uyarı (taraf), SlamWarn sn sonra o yarıya yumruk. Öbür şeride kaçan kurtulur.
+        public const float SlamEvery = 4.2f, SlamWarn = 1.4f;
+        public float slamT = 2.5f, slamWarn = -1;
+        public int slamSide;
+        public event Action<int> SlamWarned;
+        public event Action<int, bool> Slammed;   // taraf, oyuncu vuruldu mu
 
         public ShootSim(int level, float end, int bossHp, float bossSpeed, List<Ent> ents)
         {
@@ -90,7 +96,26 @@ namespace RO.Shoot
                 dist += Speed * dt;
                 if (dist >= bossZ - StopGap) { dist = bossZ - StopGap; state = ShootState.Boss; }
             }
-            else bossZ -= bossSpeed * dt;
+            else
+            {
+                bossZ -= bossSpeed * dt;
+                if (slamWarn < 0) { slamT -= dt; if (slamT <= 0) { slamSide = px >= 0 ? 1 : -1; slamWarn = SlamWarn; SlamWarned?.Invoke(slamSide); } }
+                else
+                {
+                    slamWarn -= dt;
+                    if (slamWarn <= 0)
+                    {
+                        slamWarn = -1; slamT = SlamEvery;
+                        bool hit = (px >= 0 ? 1 : -1) == slamSide;
+                        Slammed?.Invoke(slamSide, hit);
+                        if (hit)
+                        {
+                            hearts--;
+                            if (hearts <= 0) { End(false, "Boss'un yumruğu seni ezdi. Kırmızı uyarıda öbür şeride kaç."); return; }
+                        }
+                    }
+                }
+            }
 
             // ateş
             fireT += dt;
@@ -242,7 +267,7 @@ namespace RO.Shoot
             hearts = 2;
             foreach (var e in ents)
                 if (!e.dead && !e.passed && e.kind != Kind.Gate && e.z - dist < 4f) e.passed = true;
-            if (lostAt == ShootState.Boss) bossZ = dist + StopGap;
+            if (lostAt == ShootState.Boss) { bossZ = dist + StopGap; slamWarn = -1; slamT = SlamEvery; }
             state = lostAt;
             lostAt = ShootState.Ready;
         }
@@ -250,6 +275,8 @@ namespace RO.Shoot
         /// Basit otomatik pilot: önündeki şeyleri şeritlere göre puanlar ve en iyi şeridi seçer.
         public float AutoSteer()
         {
+            // boss uyarısı varken öbür yarıya kaç
+            if (state == ShootState.Boss && slamWarn >= 0) return -slamSide * 1.4f;
             float bestX = 0, bestS = float.MinValue;
             float dps = Rate * Dmg * W.pellets * 0.8f;
             for (float x = -2.2f; x <= 2.21f; x += 0.55f)
