@@ -82,7 +82,9 @@ namespace RO.Shoot
 
         public Weapon W => Weapon.All[weapon];
         public float Rate => Math.Max(W.rate * 0.4f, W.rate * (1 + 0.15f * rateLvl));
-        public int Dmg => Math.Max(1, W.dmg + dmgLvl);
+        /// Kalıcı silah gücü: kademe başına +%10 hasar (en çok 5 kademe = +%50). Toplamalı olsaydı bosslar önemsizleşirdi.
+        public float gunMul = 1f;
+        public int Dmg => Math.Max(1, (int)Math.Round((W.dmg + dmgLvl) * gunMul));
         public float Range => Math.Max(6f, W.range + rangeLvl * 1.5f);
 
         public void Begin() { if (state == ShootState.Ready) state = ShootState.Run; }
@@ -267,7 +269,8 @@ namespace RO.Shoot
             hearts = 2;
             foreach (var e in ents)
                 if (!e.dead && !e.passed && e.kind != Kind.Gate && e.z - dist < 4f) e.passed = true;
-            if (lostAt == ShootState.Boss) { bossZ = dist + StopGap; slamWarn = -1; slamT = SlamEvery; }
+            slamWarn = -1; slamT = SlamEvery;
+            if (lostAt == ShootState.Boss) bossZ = dist + StopGap;
             state = lostAt;
             lostAt = ShootState.Ready;
         }

@@ -34,7 +34,7 @@ namespace RO.Shoot
         {
             sim = ShootLevels.Create(level);
             sim.hearts += Town.TownPerks.Now.ExtraHearts;   // Çiftlik 3. seviye: +1 can
-            sim.dmgLvl += GunLevel;                            // altınla alınan kalıcı silah gücü
+            sim.gunMul = GunMul(GunLevel);                     // altınla alınan kalıcı silah gücü
             sim.SlamWarned += OnSlamWarn;
             sim.Slammed += OnSlam;
             sim.EntHit += OnHit;
@@ -45,7 +45,7 @@ namespace RO.Shoot
             sim.Fired += OnFired;
             sim.BossHit += OnBossHit;
             sim.Won += () => App.I.Win("shoot", sim.level, ShootLevels.Count, boss.Name + " devrildi!", sim.coins + " altın topladın, " + sim.hearts + " canla bitirdin.", 45, sim.hearts);
-            sim.Lost += msg => App.I.Lose(msg);
+            sim.Lost += msg => { ClearWarn(); App.I.Lose(msg); };
 
             App.I.UsePerspective(60f, Theme.Get(level).sky);
             hud = App.I.ShowHud("Silahşör · Bölüm " + (level + 1), "Sürükle; silahın kendiliğinden ateş eder.");
@@ -67,7 +67,7 @@ namespace RO.Shoot
         }
 
         public bool CanRevive => sim != null && sim.CanRevive;
-        public void Revive() => sim.Revive();
+        public void Revive() { ClearWarn(); sim.Revive(); }
 
         public void Stop()
         {
@@ -230,6 +230,7 @@ namespace RO.Shoot
         public const int GunMax = 5;
         public static int GunLevel { get => PlayerPrefs.GetInt("shootGun", 0); set { PlayerPrefs.SetInt("shootGun", value); PlayerPrefs.Save(); } }
         public static int GunCost => 150 * (GunLevel + 1);
+        public static float GunMul(int lv) => 1f + 0.1f * lv;
         UnityEngine.UI.Button upg;
         UnityEngine.UI.Image warn;
 
@@ -240,9 +241,9 @@ namespace RO.Shoot
             if (Save.Coins < cost) { Toast.Show(cost + " altın gerekiyor."); return; }
             Save.Coins -= cost;
             GunLevel++;
-            sim.dmgLvl++;
+            sim.gunMul = GunMul(GunLevel);
             Sfx.Play("coin");
-            Toast.Show("Silah gücü " + GunLevel + "! Her mermi +" + GunLevel + " hasar.");
+            Toast.Show("Silah gücü " + GunLevel + "! Hasar +%" + (GunLevel * 10) + ".");
             Destroy(upg.gameObject);
             UpdateHud();
         }
@@ -256,6 +257,8 @@ namespace RO.Shoot
             t.rectTransform.Fill(0, 0, 1, 1);
             Sfx.Play("hurt", 0.35f, 1.6f);
         }
+
+        void ClearWarn() { if (warn) Destroy(warn.gameObject); }
 
         void OnSlam(int side, bool hit)
         {

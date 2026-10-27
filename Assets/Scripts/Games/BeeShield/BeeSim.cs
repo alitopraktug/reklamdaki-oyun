@@ -67,8 +67,7 @@ namespace RO.Bee
                     var last = pts[pts.Count - 1];
                     pts.Add(last + (p - last).normalized * (L.ink - inkUsed));
                     inkUsed = L.ink;
-                    StartDefense();
-                    return;
+                    return;   // Başla düğmesini bekler; Sil ile yeniden çizilebilir
                 }
                 inkUsed += d;
             }

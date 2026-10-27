@@ -32,6 +32,9 @@ namespace RO
         // saat geri alınırsa ödül yeniden açılmasın
         public bool Ready(int today) => today > lastClaim;
 
+        /// Saat ileri alınıp geri getirildiyse oyuncu günlerce kilitli kalmasın: son alım en çok bugüne çekilir.
+        public void ClampClock(int today) { if (lastClaim > today) lastClaim = today; }
+
         /// Dün alınmadıysa seri koptu (ilk kez oynayan için kopmuş sayılmaz).
         public bool Broken(int today) => lastClaim >= 0 && today > lastClaim + 1;
 

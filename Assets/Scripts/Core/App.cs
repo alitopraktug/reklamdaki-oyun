@@ -429,6 +429,7 @@ namespace RO
         {
             int today = Monetize.Today;
             var daily = new DailySim(PlayerPrefs.GetInt("dailyDay", 0), PlayerPrefs.GetInt("dailyLast", -1));
+            daily.ClampClock(today);
             void Persist() { PlayerPrefs.SetInt("dailyDay", daily.day); PlayerPrefs.SetInt("dailyLast", daily.lastClaim); PlayerPrefs.Save(); }
             bool ready = daily.Ready(today);
             int slot = ready ? daily.Slot(today) : (daily.day + DailySim.Rewards.Length - 1) % DailySim.Rewards.Length;
@@ -817,11 +818,12 @@ namespace RO
         /// Kısa bir geçişle oyunu başlatır; bölümlü oyunlarda başta bölüm kartı gösterilir (tekrar denemede gösterilmez).
         public void StartGame(GameDef d, int level) => fader.Run(() => StartNow(d, level, true));
 
-        public void Restart() => fader.Run(() => StartNow(curDef, curLevel, false));
+        public void Restart() { goldRevives = 0; fader.Run(() => StartNow(curDef, curLevel, false)); }
 
         /// Altınla devam: aynı bölümde her seferinde iki katına çıkar (100, 200, 400); reklamla devamın yerini almaz.
         int goldRevives;
-        public int GoldReviveCost => 100 << Mathf.Min(goldRevives, 4);
+        public int GoldReviveCost => 100 << Mathf.Min(goldRevives, 2);
+        public const int MaxGoldRevives = 3;
 
         void StartNow(GameDef d, int level, bool intro)
         {
@@ -1005,7 +1007,7 @@ namespace RO
                             if (current is IRevivable r2 && r2.CanRevive) { r2.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
                         },
                     };
-                if (offer != null)
+                if (offer != null && goldRevives < MaxGoldRevives)
                 {
                     int cost = GoldReviveCost;
                     offer.goldCost = cost;

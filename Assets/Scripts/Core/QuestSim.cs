@@ -28,6 +28,7 @@ namespace RO
         public void Roll(int today)
         {
             // yalnızca ileri giden gün yeniler (saat geri alınınca ödüller tekrar açılmasın)
+            if (today < day) day = today;   // saat geri alındıysa görevler günlerce kilitlenmesin
             if (today > day) { day = today; Array.Clear(progress, 0, 3); claimed = 0; }
             quests = For(today);
         }
