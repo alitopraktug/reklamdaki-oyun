@@ -23,7 +23,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 
 🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir ve oyunlarda güç verir: daha çok altın, bedava ipucu, fazladan can, güçlü boss ödülü. Kasaban büyüdükçe kahramanın için yeni kostümler açılır.
 
-🎉 **Parti Odası: 13 oyun, tek telefon, 2–4 kişi, sıfır kurulum.** Bomba Pası, Balon Şişir, Son Kalan, Köstebek Avı, Tam Zamanında, Hızlı Hesap, Kaç Tane?, Hızlı Parmak, Renk Tuzağı, Tıklama Yarışı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
+🎉 **Parti Odası: 16 oyun, tek telefon, 2–4 kişi, sıfır kurulum.** Anahtar Kapma, Kasa Düellosu, Halat Çek, Bomba Pası, Balon Şişir, Son Kalan, Köstebek Avı, Tam Zamanında, Hızlı Hesap, Kaç Tane?, Hızlı Parmak, Renk Tuzağı, Tıklama Yarışı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
 
 🗣️ **Tabu (beta):** Kırmızı ve Mavi takım, 200 kart, her kartta 5 yasaklı kelime.
 

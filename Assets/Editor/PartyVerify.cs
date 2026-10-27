@@ -190,6 +190,50 @@ public static class PartyVerify
             }
         }
 
+        // Anahtar Kapma: herkeste aynı kilit sırası, yanlış kilit kilitler, doğru kilit puan
+        {
+            var ks = new KeySim(3, 5);
+            ZRun(ks, ZoneSim.LeadIn + 0.1f);
+            int g = 0;
+            while (ks.key < 0 && g++ < 2000) { if (ks.bomb) { ZRun(ks, KeySim.BombShow + .05f); continue; } ks.Step(1 / 60f); }
+            int right = System.Array.IndexOf(ks.order, ks.key), wrong = (right + 1) % 4;
+            ks.Tap(1, KeySim.LockX(wrong), KeySim.LockY);
+            Check("key: wrong lock locks you out", ks.locked[1] && ks.scores[1] == 0);
+            ks.Tap(0, KeySim.LockX(right), KeySim.LockY);
+            Check("key: first on the right lock scores", ks.scores[0] == 1);
+        }
+        // Kasa Düellosu: üçlü tablo, aynı kart üçüncü kez seçilemez, yenilen rakip başına puan
+        {
+            bool table = DuelSim.Beats(0, 1) && DuelSim.Beats(1, 2) && DuelSim.Beats(2, 0) && !DuelSim.Beats(1, 0) && !DuelSim.Beats(0, 0);
+            Check("duel: key > lock > bomb > key", table);
+            var du = new DuelSim(3, 7);
+            ZRun(du, ZoneSim.LeadIn + 0.1f);
+            for (int rr = 0; rr < 2; rr++)
+            {
+                du.Tap(0, DuelSim.CardX(0), DuelSim.CardY); du.Tap(1, DuelSim.CardX(1), DuelSim.CardY); du.Tap(2, DuelSim.CardX(1), DuelSim.CardY);
+                du.Step(1 / 60f);
+                if (rr == 0) Check($"duel: key beats two locks = +2 ({du.scores[0]})", du.scores[0] == 2 && du.scores[1] == 0);
+                ZRun(du, DuelSim.ShowTime + .05f);
+            }
+            Check("duel: same card can't be picked a third time", !du.Allowed(0, 0) && du.Allowed(0, 1));
+        }
+        // Halat Çek: ritimde çekmek güçlü, kalabalık takım avantajsız, bayrağı getiren takım turu alır
+        {
+            var tg = new TugSim(2, 3);
+            ZRun(tg, ZoneSim.LeadIn + 0.05f);
+            while (!tg.OnBeat) tg.Step(1 / 120f);
+            float r0 = tg.rope; tg.Tap(0); float onBeat = tg.rope - r0;
+            while (tg.OnBeat) tg.Step(1 / 120f);
+            r0 = tg.rope; tg.Tap(0); float offBeat = tg.rope - r0;
+            Check($"tug: pulling on the beat is stronger ({onBeat:0.000} vs {offBeat:0.000})", onBeat > offBeat * 2.5f);
+            var t4 = new TugSim(4, 3); ZRun(t4, ZoneSim.LeadIn + 0.05f);
+            while (!t4.OnBeat) t4.Step(1 / 120f);
+            t4.Tap(0); float half = t4.rope;
+            Check("tug: in 4 players each pull is half (teams of 2)", System.Math.Abs(half - onBeat / 2) < 1e-4f);
+            tg.rope = 1.01f; tg.Step(1 / 60f);
+            Check("tug: flag on our side wins the round for the team", tg.scores[0] == 1 && tg.scores[1] == 0);
+        }
+
         // Bomba Pası: yalnızca bombayı tutan pas verebilir, pas sıradakine gider
         var bomb = new BombSim(3, 1);
         ZRun(bomb, ZoneSim.LeadIn + 1.2f);

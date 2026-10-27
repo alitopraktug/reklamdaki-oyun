@@ -218,6 +218,7 @@ public class QaDriver : MonoBehaviour
                 app.StartGame(d, g * 10 + n);
                 yield return Wait(1.2f); Shot($"party_{g}_{n}p_a");
                 yield return Wait(3.2f); Shot($"party_{g}_{n}p_b");
+                if (g >= 17) { yield return Wait(3.5f); Shot($"party_{g}_{n}p_c_play"); }   // yeni oyunlar: oynanış karesi
             }
             // Tabu: hazır ekranı, kart, tur sonu
             app.StartGame(d, RO.Party.TabuGame.Index * 10 + 6);
