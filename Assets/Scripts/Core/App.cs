@@ -124,7 +124,6 @@ namespace RO
             Games.Add(new GameDef { id = "sort", title = "Renkli Su", desc = "Suları dök, her tüpte tek renk kalsın.", icon = "Tiles/gem_blue", levels = Sort.SortSim.Count, ready = true, create = () => new GameObject("SortGame").AddComponent<Sort.SortGame>() });
             Games.Add(new GameDef { id = "bee", title = "Arı Kalkanı", desc = "Bir çizgi çiz, kahramanı arılardan koru.", icon = "Enemies/bee_a", levels = Bee.BeeLevels.Count, ready = true, create = () => new GameObject("BeeGame").AddComponent<Bee.BeeGame>() });
             Games.Add(new GameDef { id = "town", title = "Kasabam", desc = "Kazandığın altınla bina kur ve geliştir. Binalar sen yokken de altın biriktirir.", icon = "Tiles/bricks_brown", levels = 0, ready = true, create = () => new GameObject("TownGame").AddComponent<Town.TownGame>() });
-            Games.Add(new GameDef { id = "cars", title = "Araba Dünyası", desc = "15 yarış, 5 yarış türü. Kazan, garajda yeni araba al, motoru geliştir, boyasını seç.", icon = "car", levels = 0, ready = true, create = () => new GameObject("CarWorld").AddComponent<Cars.CarWorldGame>() });
             Games.Add(new GameDef { id = "party", title = "Parti Modu", desc = "Aynı telefonda 2–4 kişi: refleks oyunları ve arabalı yarışlar.", icon = "Tiles/hud_player_pink", levels = 0, ready = true, create = () => new GameObject("PartyGame").AddComponent<Party.PartyGame>() });
         }
 
@@ -367,10 +366,8 @@ namespace RO
 
             SectionLabel("KASABAM");
             TownCard(Games.Find(g => g.id == "town"));
-            SectionLabel("ARABA DÜNYASI");
-            CarsCard(Games.Find(g => g.id == "cars"));
             SectionLabel("TEK KİŞİLİK");
-            foreach (var d in Games) if (d.id != "party" && d.id != "town" && d.id != "cars") GameCard(d);
+            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
             BossShelf();
             SectionLabel("ARKADAŞLARLA");
             GameCard(Games.Find(g => g.id == "party"));
@@ -719,30 +716,6 @@ namespace RO
                 var bt = UI.Txt(badge.transform, alerts.ToString(), 32, Color.white);
                 bt.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
             }
-        }
-
-        /// Araba Dünyası kartı: turuncu, büyük araba resmi, yıldız ve araba sayısı.
-        void CarsCard(GameDef d)
-        {
-            var g = Cars.CarWorldGame.Load();
-            var card = UI.Panel(menuContent, "card_cars", Art.Hex("#FF9A3D"), Art.Hex("#E2552A"), Art.Hex("#5E1A08"));
-            UI.Size(card.transform.parent, 360);
-            var glow = UI.Img(card.transform, Art.Dot(), new Color(1, 1, .7f, .35f), "glow");
-            glow.rectTransform.At(0, .5f, .5f, .5f, 130, 0, 300, 300);
-            var car = UI.Img(card.transform, Party.CarGame.CarSprite(Art.Hex(Cars.GarageSim.Paints[g.paint[g.car]])), Color.white, "car");
-            car.preserveAspect = true;
-            car.rectTransform.At(0, .5f, .5f, .5f, 130, 0, 150, 260);
-            car.rectTransform.localRotation = Quaternion.Euler(0, 0, -25);
-            var title = UI.Drop(UI.Txt(card.transform, d.title, 64, Color.white, TextAnchor.UpperLeft), new Color(0, 0, 0, .3f), 4);
-            title.rectTransform.Fill(0, 1, 1, 1, 270, -110, 30, 34);
-            var desc = UI.Txt(card.transform, d.desc, 32, Art.Hex("#FFF0E0"), TextAnchor.UpperLeft, false);
-            desc.rectTransform.Fill(0, 1, 1, 1, 270, -220, 34, 112);
-            int cars = 0; for (int i = 0; i < Cars.GarageSim.Cars.Length; i++) if (g.Owns(i)) cars++;
-            var info = UI.Txt(card.transform, g.TotalStars + "/" + Cars.GarageSim.Events.Length * 3 + " yıldız · " + cars + " araba", 32, Color.white, TextAnchor.MiddleLeft, false);
-            info.rectTransform.Fill(0, 0, 1, 0, 270, 30, 330, -100);
-            var go = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Garaja gir", 40, UI.Ink, () => StartGame(d, 0));
-            go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 290, 100);
-            go.gameObject.AddComponent<Breathe>();
         }
 
         /// Tabu (beta) kartı: mor-pembe, eğik BETA etiketiyle; takım için 4, 6 ya da 8 kişi seçilir.

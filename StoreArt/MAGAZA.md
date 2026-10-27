@@ -3,7 +3,7 @@
 ## Ad ve alt başlık
 - **Uygulama adı** (en fazla 30 karakter): `Reklamdaki Oyun`
 - **Alt başlık** (App Store, en fazla 30 karakter): `Reklamdaki oyunlar, gerçekten`
-- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki oyunlar gerçekten burada! Bosslar, araba yarışı, 2–4 kişilik parti.`
+- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki oyunlar gerçekten burada! Bosslar, kasaba, 2–4 kişilik parti, Tabu.`
 
 ## Uzun açıklama
 Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları biliyorsun. Pimi çekip altını kurtarmak, kapılardan geçip orduyu büyütmek, renkli suları tüplere ayırmak…
@@ -19,7 +19,6 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 
 👑 **15 boss:** Her dünyanın sonunda bir boss seni bekler. Yen, 3 kat altın kazan, boss koleksiyonunu tamamla.
 
-🏎️ **Araba Dünyası:** 15 yarışlık kariyer, 5 yarış türü: Sprint, Drag, Polis Kaçışı, Altın Yolu, Park Ustası. Kazandığın altınla yeni arabalar al, motoru geliştir, boyasını seç.
 
 🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir; her gün hediye sandığı seni bekler.
 
@@ -36,7 +35,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 ✅ Her gün yeni ödüller: 7 günlük giriş serisi, 3 günlük görev, yıldız sandıkları
 
 ## Anahtar kelimeler (App Store, en fazla 100 karakter, virgülle)
-`pim çek,ordu koşusu,su ayırma,araba,yarış,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun`
+`pim çek,ordu koşusu,su ayırma,arı,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun,zeka`
 
 ## Kategori ve yaş
 - **Kategori:** Oyunlar → Bulmaca (ikincil: Gündelik / Casual)

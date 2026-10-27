@@ -8,7 +8,7 @@ namespace RO
     /// üçü de bitince 150 altın daha. Unity'den bağımsızdır; gün numarası dışarıdan gelir.
     public class QuestSim
     {
-        public enum Kind { WinLevels, WinGame, BeatBoss, WinRace, Collect, EarnStars, PlayParty }
+        public enum Kind { WinLevels, WinGame, BeatBoss, Collect, EarnStars, PlayParty }
 
         public class Quest { public Kind kind; public string game; public int goal; public string text; }
 
@@ -43,7 +43,7 @@ namespace RO
                 Q(Kind.WinGame, 2, GameIn[g2] + " 2 bölüm kazan", Games[g2]),
                 Q(Kind.WinLevels, 4, "Herhangi bir oyunda 4 bölüm kazan"),
                 Q(Kind.EarnStars, 6, "6 yıldız topla"),
-                Q(Kind.WinRace, 2, "Araba Dünyası'nda 2 yarış kazan"),
+                Q(Kind.EarnStars, 10, "10 yıldız topla"),
                 Q(Kind.Collect, 1, "Kasabam'dan altın topla"),
                 Q(Kind.PlayParty, 1, "Arkadaşlarınla 1 parti oyunu oyna"),
                 Q(Kind.BeatBoss, 1, "Bir boss yen"),

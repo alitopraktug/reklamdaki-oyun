@@ -189,24 +189,6 @@ public class QaDriver : MonoBehaviour
 
     IEnumerator Game(App app, GameDef d)
     {
-        if (d.id == "cars")
-        {
-            app.StartGame(d, 0);
-            yield return Wait(1.2f); Shot("cars_00_hub");
-            var cw = FindAnyObjectByType<RO.Cars.CarWorldGame>();
-            var tcw = typeof(RO.Cars.CarWorldGame);
-            tcw.GetField("garageTab", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(cw, true);
-            tcw.GetMethod("RefreshPage", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(cw, null);
-            yield return Wait(0.5f); Shot("cars_01_garage");
-            foreach (int e in new[] { 0, 1, 2, 3, 4, 10 })
-            {
-                tcw.GetMethod("StartRace", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(cw, new object[] { RO.Cars.GarageSim.Events[e] });
-                yield return Wait(1.0f); Shot($"cars_e{e:00}_a");
-                yield return Wait(4.5f); Shot($"cars_e{e:00}_b");
-            }
-            app.ShowMenu(); yield return Wait(0.8f);
-            yield break;
-        }
         if (d.id == "town")
         {
             app.StartGame(d, 0); yield return Wait(1.5f); Shot("town_00");

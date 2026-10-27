@@ -65,7 +65,6 @@ public static class SettingsVerify
             int sp = RO.Shoot.ShootLevels.Create(lv - 1).bossMax, sg = RO.Shoot.ShootLevels.Create(lv).bossMax;
             Check($"giant boss {lv + 1} stronger: army {rp}->{rg}, gun {sp}->{sg}", rg >= rp * 1.4f && sg >= sp * 1.4f);
         }
-        Check("car world: last race of each district is a boss", Enumerable.Range(0, RO.Cars.GarageSim.Events.Length).Where(RO.Cars.GarageSim.IsBoss).SequenceEqual(new[] { 4, 9, 14 }));
 
         // 7 günlük giriş serisi
         var dl = new DailySim(0, -1);
