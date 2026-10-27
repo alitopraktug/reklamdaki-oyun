@@ -368,7 +368,7 @@ namespace RO
             star.rectTransform.At(1, 0, 1, 0, -20, 10, 150, 150);
             var fl = star.gameObject.AddComponent<Floaty>(); fl.spin = 12;
 
-            var sub = UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 34, UI.Soft, TextAnchor.UpperLeft, false);
+            var sub = UI.Drop(UI.Txt(menuContent, "Reklamda gördüğün o oyunlar. Bu sefer gerçekten öyle.", 34, new Color(1, 1, 1, .88f), TextAnchor.UpperLeft, false), new Color(0, 0, 0, .25f), 3);
             UI.Size(sub, 60);
 
             // kademeli açılım: yeni oyuncu her şeyi birden görmesin. 3 bölümde günlük ödül ve diğer oyunlar,
@@ -414,13 +414,17 @@ namespace RO
             bool boss = BossView.IsGiant(next);
             var b = UI.Btn(menuContent, Art.Ui(boss ? "Red" : "Yellow", "button_rectangle_depth_gradient"), null, 0, Color.white, () => StartGame(d, next));
             UI.Size(b, 170);
-            b.gameObject.AddComponent<Breathe>();
+            // aynı anda tek nabız: hazır günlük ödül varsa o atar, yoksa devam kartı
+            var dailyNow = new DailySim(PlayerPrefs.GetInt("dailyDay", 0), PlayerPrefs.GetInt("dailyLast", -1));
+            if (!dailyNow.Ready(Monetize.Today) || MenuUnlock.Played(Games) < MenuUnlock.Daily) b.gameObject.AddComponent<Breathe>();
             var icon = UI.Img(b.transform, d.icon == "gun" ? Art.Gun(1) : Art.Load(d.icon), Color.white, "icon");
             icon.rectTransform.At(0, .5f, 0, .5f, 30, 8, 120, 120);
             var k = UI.Txt(b.transform, done >= d.levels ? "TEKRAR OYNA" : boss ? "BOSS SENİ BEKLİYOR" : "DEVAM ET", 30, boss ? Color.white : Art.Hex("#7A4A00"), TextAnchor.UpperLeft);
             k.rectTransform.Fill(0, 0, 1, 1, 170, 90, 110, 22);
             var t = UI.Txt(b.transform, d.title + " · Bölüm " + (next + 1), 52, boss ? Color.white : UI.Ink, TextAnchor.LowerLeft);
-            t.rectTransform.Fill(0, 0, 1, 1, 170, 34, 110, 60);
+            t.rectTransform.Fill(0, 0, 1, 1, 170, 26, 110, 70);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 32; t.resizeTextMaxSize = 52;
             var play = UI.Img(b.transform, Art.Ui("Extra", boss ? "icon_play_light" : "icon_play_dark"), Color.white, "play");
             play.rectTransform.At(1, .5f, 1, .5f, -36, 8, 70, 70);
         }
@@ -1072,6 +1076,10 @@ namespace RO
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var m = UI.Txt(panel.transform, msg, 44, Color.white, TextAnchor.UpperCenter, false);
             m.rectTransform.Fill(0, 1, 1, 1, 70, win ? -560 : -460, 70, win ? 350 : 250);
+            // kazanılan altın sayarak artar
+            CountUp counter = null;
+            var cm = System.Text.RegularExpressions.Regex.Match(msg, @"\+(\d+) altın(?!.*\+\d+ altın)", System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (win && cm.Success) counter = CountUp.Run(m, msg, int.Parse(cm.Groups[1].Value));
 
             var row = UI.Node(panel.transform, "Buttons").Fill(0, 0, 1, 0, 60, 70, 60, -170);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -1085,7 +1093,7 @@ namespace RO
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Tekrar", 48, Color.white, Restart);
             if (share != null)
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Paylaş", 48, Color.white, share);
-            UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { if (resultRoot) Destroy(resultRoot.gameObject); resultRoot = null; onGo(); });
+            UI.Btn(row, Art.Ui(win ? "Yellow" : offer != null ? "Blue" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, win || offer == null ? UI.Ink : Color.white, () => { if (resultRoot) Destroy(resultRoot.gameObject); resultRoot = null; onGo(); });
 
             // isteğe bağlı ödül: reklam izle (destekçiye reklamsız) → altını ikiye katla ya da kaldığın yerden devam
             if (offer != null)
@@ -1098,7 +1106,13 @@ namespace RO
                         // reklam sürerken oyuncu başka ekrana geçtiyse altın kayıtlı kalır ama ekrana dokunulmaz
                         if (current != owner || !m) return;
                         if (ad) Destroy(ad.gameObject);
-                        if (coins > 0) { Sfx.Play("coin"); m.text = msg.Replace("+" + offer.coins + " altın", "+" + (offer.coins + coins) + " altın"); }
+                        if (coins > 0)
+                        {
+                            Sfx.Play("magic");
+                            if (counter != null) counter.To(offer.coins + coins);
+                            else m.text = msg.Replace("+" + offer.coins + " altın", "+" + (offer.coins + coins) + " altın");
+                            Confetti.Burst(Canvas.transform, 80);
+                        }
                         offer.granted?.Invoke(coins);
                     }));
                 // altınla devam yanında: reklam istemeyen ya da reklamı biten oyuncu için
