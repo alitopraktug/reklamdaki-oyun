@@ -216,10 +216,10 @@ namespace RO.Pin
                 "#......................#") },
 
             // 7-20: yapı taşlarından
-            Lv("Ortadaki altın, yanlar ateş.", Build(Top3('L', 'G', 'L'), Open())),
+            Lv("Suyu lavın altına hazırla.", Build(Top3('L', 'G', 'W'), Basin(false, '.', '4'))),
             Lv("Raflar akışı saptırır. Önce suyu indir.", Build(Top2('W', 'G'), Shelves(), Basin(false, 'L', '3'))),
             Lv("Kayayla canavarı durdur.", Build(Top3('S', 'G', 'W'), Basin(true, '.', '4'))),
-            Lv("İki cep, iki tehlike. Hangisini açarsın?", Build(Top2('G', 'W'), Split('.', 'L', '3', '4'))),
+            Lv("Hangi cep güvenli?", Build(Top3('W', 'G', 'L'), Split('L', '.', '4', '5'))),
             Lv("Her tehlike işine yaramaz.", Build(Top3('L', 'S', 'G'), Basin(true, '.', '4'))),
             Lv("Dört oda: altın en kenarda.", Build(Top4('L', 'W', 'S', 'G'), Basin(true, '.', '5'))),
             Lv("Lavı canavara, suyu lava.", Build(Top3('W', 'L', 'G'), Basin(true, '.', '4'), Lower('L', '5'))),
@@ -231,7 +231,7 @@ namespace RO.Pin
             Lv("Havzadaki su aşağıdaki lavı söndürebilir.", Build(Top3('G', 'S', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
             Lv("Ara final: raflar, cepler, canavar.", Build(Top2('W', 'G'), Shelves(), Split('L', 'S', '3', '4'), Basin(true, '.', '5'))),
             // 21-30: üçüncü dünya, daha az hata payı
-            Lv("İki kese, ortada ateş.", Build(Top3('G', 'L', 'G'), Open()), 0.75f),
+            Lv("Ateşi havuzda söndür.", Build(Top3('G', 'L', 'G'), Basin(false, 'W', '4')), 0.75f),
             Lv("Raflı lav yolu.", Build(Top4('W', 'L', 'G', 'S'), Shelves(), Basin(true, 'L', '5'))),
             Lv("Kaya önce mi, su önce mi?", Build(Top3('S', 'G', 'L'), Basin(true, 'W', '4'), Lower('L', '5'))),
             Lv("Canavarı ateşle durdur, cepleri doğru aç.", Build(Top2('L', 'G'), Split('W', '.', '3', '4'), Basin(true, '.', '5'))),

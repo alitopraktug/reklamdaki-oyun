@@ -28,9 +28,10 @@ public static class PinVerify
             int leaves = 0;
             Explore(root, "", wins, ref leaves, l);
             float ratio = leaves == 0 ? 0 : wins.Count / (float)leaves;
-            bool ok = wins.Count > 0 && (l < 2 || ratio <= 0.6f);
-            if (!ok) bad++;
             string best = wins.OrderBy(w => w.Length).FirstOrDefault() ?? "-";
+            // öğretici ilk iki bölüm dışında tek hamlede çözülen bölüm olmasın: sıra kararı gereksin
+            bool ok = wins.Count > 0 && (l < 2 || (ratio <= 0.6f && best.Length >= 2));
+            if (!ok) bad++;
             sb.AppendLine($"VERIFY pin {l + 1,2}: pins {root.pins.Count} winning {wins.Count}/{leaves} ({ratio:P0}) shortest [{best}] {(ok ? "OK" : "FAIL")}");
         }
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
