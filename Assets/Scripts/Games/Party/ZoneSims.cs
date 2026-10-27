@@ -120,7 +120,15 @@ namespace RO.Party
         public int holder;
         public readonly bool[] alive;
         public float fuse;          // kalan süre (oyuncu görmez)
-        public const float MinHold = .6f;   // bomba hemen geri fırlatılamaz: elde biraz durmalı
+        public const float MinHold = .3f;   // bomba hemen geri fırlatılamaz: elde biraz durmalı
+        /// Pas için bombanın üstündeki rakama dokunmak gerekir: yanlış rakam yarım saniye kilitler. Şans değil beceri.
+        public int code;
+        public readonly int[] order = { 1, 2, 3 };
+        float lockT;
+        public static float ButtonX(int k) => .2f + .3f * k;
+        public const float ButtonY = .16f;
+        /// Doğru rakamın düğmesinin x konumu (test ve bot için).
+        public float CodeX => ButtonX(Array.IndexOf(order, code));
         public float held;
         float pause;
 
@@ -150,6 +158,8 @@ namespace RO.Party
 
         void Show()
         {
+            code = 1 + rnd.Next(3);
+            for (int k = 2; k > 0; k--) { int j = rnd.Next(k + 1); (order[k], order[j]) = (order[j], order[k]); }
             ClearMarks();
             for (int i = 0; i < n; i++)
             {
@@ -158,7 +168,12 @@ namespace RO.Party
                 big[i] = h ? "TUT…" : "";
                 style[i] = h ? ZStyle.Bad : ZStyle.None;
                 small[i] = h ? "Biraz tut, sonra pasla" : "Bomba " + (holder == Next(i) ? "sıradakinde" : "geliyor…");
-                if (h) marks[i].Add(new Mark("Tiles/bomb_active", .5f, .42f, .42f));
+                if (h)
+                {
+                    marks[i].Add(new Mark("Tiles/bomb_active", .5f, .58f, .36f));
+                    marks[i].Add(new Mark("Tiles/hud_character_" + code, .5f, .56f, .13f));
+                    for (int k = 0; k < 3; k++) marks[i].Add(new Mark("Tiles/hud_character_" + order[k], ButtonX(k), ButtonY, .17f));
+                }
             }
         }
 
@@ -176,7 +191,8 @@ namespace RO.Party
             }
             fuse -= dt;
             held += dt;
-            if (held >= MinHold && big[holder] != "PASLA!") { big[holder] = "PASLA!"; small[holder] = "Çabuk bas!"; }
+            lockT -= dt;
+            if (held >= MinHold && lockT <= 0 && big[holder] != "PASLA!") { big[holder] = "PASLA!"; small[holder] = "Bombadaki rakama dokun!"; }
             if (fuse > 0)
             {
                 // bomba elde kaldıkça titrer: görünüm için işaretin açısı
@@ -194,7 +210,12 @@ namespace RO.Party
 
         protected override void OnTap(int i, float x, float y)
         {
-            if (pause > 0 || i != holder || !alive[i] || held < MinHold) return;
+            if (pause > 0 || i != holder || !alive[i] || held < MinHold || lockT > 0) return;
+            if (y > ButtonY + .14f) return;   // yalnızca alttaki rakam düğmeleri
+            int k = -1;
+            for (int q = 0; q < 3; q++) if (Math.Abs(x - ButtonX(q)) < .14f) k = q;
+            if (k < 0) return;
+            if (order[k] != code) { lockT = .5f; big[i] = "YANLIŞ!"; small[i] = "Bombadaki rakam " + code; Snd("bad"); return; }
             holder = Next(i);
             held = 0;
             Snd("tap");
@@ -299,11 +320,11 @@ namespace RO.Party
             if (op == 0) { a = 2 + rnd.Next(18); b = 2 + rnd.Next(18); r = a + b; expr = a + " + " + b; }
             else if (op == 1) { a = 10 + rnd.Next(20); b = 1 + rnd.Next(a - 1); r = a - b; expr = a + " - " + b; }
             else { a = 2 + rnd.Next(8); b = 2 + rnd.Next(8); r = a * b; expr = a + " × " + b; }
-            correct = R() < .45f;
+            correct = R() < .6f;
             int shown = r;
             if (!correct) { int off = 1 + rnd.Next(3); shown = r + (R() < .5f ? -off : off); if (op == 2 && R() < .4f) shown = r + (R() < .5f ? -a : a); }
             for (int i = 0; i < n; i++) { big[i] = expr + " = " + shown; style[i] = ZStyle.None; small[i] = "Doğruysa bas!"; }
-            showT = correct ? 3.2f : 2.6f;
+            showT = correct ? 2.4f : 2.2f;
             pause = 0;
         }
 
@@ -333,6 +354,7 @@ namespace RO.Party
                 scores[i] = Math.Max(-3, scores[i] - 1);   // sıfırdayken de ceza işlesin (en çok -3)
                 style[i] = ZStyle.Bad;
                 small[i] = "Tuzak! -1";
+                for (int k = 0; k < n; k++) if (k != i && !locked[k]) small[k] = Names[i] + " tuzağa düştü!";   // herkes görsün
                 Snd("bad");
             }
         }
@@ -582,18 +604,25 @@ namespace RO.Party
     {
         public int answer;
         public readonly int[] guess;
-        public const float ShowTime = 2.5f, GuessTime = 4f;
+        public readonly bool[] locked;
+        int firstLock = -1;
+        /// Köşenin altındaki düğmeler: sol azalt, orta kilitle, sağ artır.
+        public static readonly float[] BtnX = { .18f, .5f, .82f };
+        public const float BtnY = .15f;
+        public const float ShowTime = 2.5f, GuessTime = 7f;
         float clock, pause;
         readonly List<Mark> stars = new List<Mark>();
 
         public CountSim(int players, int seed) : base(players, seed, 3,
             "Yıldızları say! Kaybolunca tahminin kadar köşene dokun. En yakın tahmin kazanır.")
-        { guess = new int[n]; }
+        { guess = new int[n]; locked = new bool[n]; }
 
         protected override void Begin() => NewRound();
 
         void NewRound()
         {
+            firstLock = -1;
+            for (int i = 0; i < n; i++) locked[i] = false;
             answer = 6 + rnd.Next(13);   // 6-18
             stars.Clear();
             int tries = 0;
@@ -619,7 +648,17 @@ namespace RO.Party
             for (int i = 0; i < n; i++)
             {
                 if (clock < ShowTime) { big[i] = ""; small[i] = "Say!"; marks[i].AddRange(stars); }
-                else if (pause <= 0) { big[i] = guess[i].ToString(); small[i] = "Dokunarak tahmin et · " + Math.Max(0, Math.Ceiling(ShowTime + GuessTime - clock)) + " sn"; }
+                else if (pause <= 0)
+                {
+                    big[i] = guess[i].ToString();
+                    small[i] = locked[i] ? "Kilitlendi" : "Azalt · Kilitle · Artır  (" + Math.Max(0, Math.Ceiling(ShowTime + GuessTime - clock)) + " sn)";
+                    if (!locked[i])
+                    {
+                        marks[i].Add(new Mark("UI/Blue/arrow_basic_w", BtnX[0], BtnY, .16f));
+                        marks[i].Add(new Mark("UI/Green/icon_checkmark", BtnX[1], BtnY, .16f));
+                        marks[i].Add(new Mark("UI/Blue/arrow_basic_e", BtnX[2], BtnY, .16f));
+                    }
+                }
             }
         }
 
@@ -628,7 +667,7 @@ namespace RO.Party
             if (pause > 0) { pause -= dt; if (pause <= 0) NewRound(); return; }
             clock += dt;
             Render();
-            if (clock < ShowTime + GuessTime) return;
+            if (clock < ShowTime + GuessTime && Array.IndexOf(locked, false) >= 0) return;   // herkes kilitlediyse beklemeden bitir
             int best = -1, bd = int.MaxValue, ties = 0;
             for (int i = 0; i < n; i++)
             {
@@ -642,15 +681,23 @@ namespace RO.Party
             var win = new List<int>();
             for (int i = 0; i < n; i++) if (Math.Abs(guess[i] - answer) == bd && guess[i] > 0) win.Add(i);
             foreach (var w in win) style[w] = ZStyle.Go;
+            // tam bilip ilk kilitleyene ek puan
+            if (firstLock >= 0 && guess[firstLock] == answer && win.Contains(firstLock)) { small[firstLock] = "İlk kilitleyen! +2"; scores[firstLock]++; }
             if (win.Count > 0) { Snd("good"); if (PointAll(win)) return; }
+            else if (firstLock >= 0 && scores[firstLock] >= goal) { Finish(firstLock); return; }
         }
 
         void MarksAnswer() { ClearMarks(); for (int i = 0; i < n; i++) marks[i].AddRange(stars); }
 
         protected override void OnTap(int i, float x, float y)
         {
-            if (!Guessing) return;
-            guess[i]++;
+            if (!Guessing || locked[i] || y > BtnY + .15f) return;
+            int k = -1;
+            for (int q = 0; q < 3; q++) if (Math.Abs(x - BtnX[q]) < .15f) k = q;
+            if (k == 0) guess[i] = Math.Max(0, guess[i] - 1);
+            else if (k == 2) guess[i]++;
+            else if (k == 1) { locked[i] = true; if (firstLock < 0) firstLock = i; }
+            else return;
             Snd("tap");
             Render();
         }

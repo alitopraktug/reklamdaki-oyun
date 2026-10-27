@@ -151,7 +151,9 @@ namespace RO.Party
                 z.face.color = snap ? face : Color.Lerp(z.face.color, face, Time.deltaTime * 14f);
                 z.rule.text = sim.rule;
                 z.small.text = sim.playing || sim.ended ? sim.small[i] ?? "" : "";
-                z.score.text = sim.goal >= 999 ? "" : sim.scores[i] + " / " + sim.goal;
+                bool matchPoint = sim.goal < 999 && !sim.ended && sim.scores[i] == sim.goal - 1;
+                z.score.text = sim.goal >= 999 ? "" : sim.scores[i] + " / " + sim.goal + (matchPoint ? "  MAÇ SAYISI!" : "");
+                z.score.color = matchPoint ? UI.Sun : Color.white;
                 DrawMarks(z, sim.marks[i], i);
                 if (sim.style[i] == ZStyle.Win) z.rt.localScale = Vector3.one * (1 + Mathf.Sin(Time.time * 6) * 0.015f);
             }

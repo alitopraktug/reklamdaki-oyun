@@ -18,7 +18,7 @@ namespace RO.Party
 
         class Zone
         {
-            public RectTransform inner, road, car, gaugeFill;
+            public RectTransform inner, road, car, gaugeFill, green;
             public Image face, carImg;
             public Text big, score, gear, tagText;
             public readonly List<Image> obs = new List<Image>();
@@ -106,6 +106,7 @@ namespace RO.Party
                 g.Fill(.78f, .2f, .92f, .8f);
                 var green = UI.Img(g, Art.Pixel(), new Color(.2f, .85f, .45f, .55f), "green").rectTransform;
                 green.Fill(0, CarSim.GreenLo, 1, CarSim.GreenHi, 6, 0, 6, 0);
+                z.green = green;
                 var red = UI.Img(g, Art.Pixel(), new Color(1f, .3f, .3f, .5f), "red").rectTransform;
                 red.Fill(0, CarSim.GreenHi, 1, 1, 6, 0, 6, 6);
                 z.gaugeFill = UI.Img(g, Art.Pixel(), Color.white, "needle").rectTransform;
@@ -271,6 +272,7 @@ namespace RO.Party
                     if (sim.kind == CarGameKind.Drag)
                     {
                         z.gaugeFill.Fill(0, Mathf.Clamp01(c.rpm) - 0.015f, 1, Mathf.Clamp01(c.rpm) + 0.015f);
+                        z.green.anchorMin = new Vector2(0, CarSim.GreenLoAt(c.gear));
                         z.gear.text = c.done ? "" : c.gear + ". vites";
                         float off = (c.pos * 40f) % 1f;
                         for (int k = 0; k < z.dashes.Length; k++)

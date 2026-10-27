@@ -23,6 +23,8 @@ namespace RO.Party
 
         public const int Gears = 5, Lanes = 3;
         public const float GreenLo = 0.70f, GreenHi = 0.92f;
+        /// Yeşil bölge vites yükseldikçe daralır: son vitesler ustalık ister.
+        public static float GreenLoAt(int gear) => Math.Min(0.84f, GreenLo + 0.035f * (gear - 1));
 
         public class Car
         {
@@ -187,12 +189,12 @@ namespace RO.Party
             {
                 case CarGameKind.Drag:
                     if (c.done || c.gear >= Gears) return;
-                    if (c.rpm >= GreenLo && c.rpm <= GreenHi)
+                    if (c.rpm >= GreenLoAt(c.gear) && c.rpm <= GreenHi)
                     {
                         c.gear++; c.rpm = 0.3f; c.speed += 0.02f; c.perfect++; c.tag = "Süper vites!"; c.flash = 0.35f;
                         Sound?.Invoke("shift");
                     }
-                    else if (c.rpm < GreenLo)
+                    else if (c.rpm < GreenLoAt(c.gear))
                     {
                         // erken: vites geçer ama araba boğulur
                         c.gear++; c.rpm = 0.1f; c.speed *= 0.6f; c.tag = "Erken!"; c.flash = 0.35f;
