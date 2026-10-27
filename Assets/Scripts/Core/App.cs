@@ -637,7 +637,7 @@ namespace RO
             int next = Mathf.Min(done, d.levels - 1);
 
             // ana eylem: kaldığın yerden devam
-            title.rectTransform.Fill(0, 1, 1, 1, 236, -112, 300, 28);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -112, 330, 28);
             desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 300, 114);
             var play = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), done >= d.levels ? "Tekrar" : "Bölüm " + (next + 1), 42, UI.Ink, () => StartGame(d, next));
             play.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -40, 270, 116);

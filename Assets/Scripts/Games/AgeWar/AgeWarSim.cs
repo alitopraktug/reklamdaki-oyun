@@ -137,7 +137,7 @@ namespace RO.War
         public float Income => 6 + age * 4;                       // altın/sn
         // boss fazladan gelir almaz; gücü üssünden ve devlerinden gelir. Uzun savaşta düşman daha yavaş kazanır ama zamanla hırslanır
         public float EnemyIncome => (6f + enemyAge * 4.5f) * (0.5f + diff * 1.4f)
-            * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : 1f);
+            * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : boss ? 0.88f : 1f);   // kısa boss savaşı biraz yumuşak
         /// Çağ atlamanın altın bedeli: "şimdi asker mi, biriktirip çağ mı?" kararı.
         public static readonly int[] EvolveGold = { 40, 150, 400 };
         public int EvolveCost => age >= Ages.Length - 1 ? 0 : EvolveGold[age];

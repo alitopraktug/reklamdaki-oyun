@@ -83,7 +83,7 @@ namespace RO.War
             level = lvl;
             bool boss = lvl % 10 == 9;
             App.I.SetBackground(Art.Hex("#8ED0FF"), Art.Hex("#DDF3FF"));
-            hud = App.I.ShowHud("Çağlar Boyu Savaş · " + (lvl + 1) + (boss ? " · BOSS" : ""), "Asker gönder, tecrübe topla, çağ atla.");
+            hud = App.I.ShowHud("Çağlar Boyu Savaş · " + (lvl + 1), boss ? "BOSS SAVAŞI · üssü yık, çağ atla." : "Asker gönder, tecrübe topla, çağ atla.");
             root = new GameObject("WarWorld").transform;
             root.SetParent(App.I.World, false);
             ShowChooser(boss);
@@ -573,7 +573,7 @@ namespace RO.War
             for (int i = 0; i < AgeWarSim.Kinds; i++)
             {
                 var d = AgeWarSim.Units[sim.age][i];
-                unitTexts[i].text = d.name + " · " + d.cost;
+                unitTexts[i].text = d.name + "\n" + d.cost;
                 unitIcons[i].sprite = Art.Char("character_" + PlayerColor[sim.age] + (i == 1 ? "_jump" : i == 2 ? "_idle" : i == 3 ? "_climb_a" : "_front"));
                 unitIcons[i].preserveAspect = true;
                 unitBtns[i].GetComponent<Image>().color = sim.CanBuy(i) ? Color.white : new Color(.6f, .6f, .6f, 1);
