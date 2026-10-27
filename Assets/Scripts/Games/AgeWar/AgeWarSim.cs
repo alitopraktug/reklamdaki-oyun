@@ -252,23 +252,26 @@ namespace RO.War
 
         void StepGuns(float dt)
         {
-            // yalnızca düşman üssünde: dibine dizilen nişancılar artık güvende değil (oyuncunun savunması kulelerdir)
+            // düşman üssünde: dibine dizilen nişancılar artık güvende değil. Uzun savaşta oyuncunun üssünde de top var
+            // (son çağların dalgaları tek kuleyle durmuyor); kısa savaşta oyuncunun savunması yalnızca kulelerdir.
             if (level < GunFromLevel) return;
-            const int side = 1;
-            gunCd[side] -= dt;
-            if (gunCd[side] > 0) return;
-            Unit target = null;
-            float best = GunRange;
-            foreach (var u in units)
+            for (int side = longWar ? 0 : 1; side < 2; side++)
             {
-                if (u.dead || u.side == side) continue;
-                float d = Math.Abs(u.x - TowerX(side));
-                if (d <= best) { best = d; target = u; }
+                gunCd[side] -= dt;
+                if (gunCd[side] > 0) continue;
+                Unit target = null;
+                float best = GunRange;
+                foreach (var u in units)
+                {
+                    if (u.dead || u.side == side) continue;
+                    float d = Math.Abs(u.x - TowerX(side));
+                    if (d <= best) { best = d; target = u; }
+                }
+                if (target == null) continue;
+                gunCd[side] = GunRate;
+                Hit?.Invoke(null, target);
+                Damage(null, target, (int)(Units[side == 0 ? age : enemyAge][1].dmg * GunDmgMul));
             }
-            if (target == null) return;
-            gunCd[side] = GunRate;
-            Hit?.Invoke(null, target);
-            Damage(null, target, (int)(Units[enemyAge][1].dmg * GunDmgMul));
         }
 
         public int Focus(int side)

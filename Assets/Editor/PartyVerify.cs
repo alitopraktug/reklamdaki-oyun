@@ -159,6 +159,115 @@ public static class PartyVerify
         Check($"tabu cards do not repeat in a game ({seen.Count} seen)", seen.Count >= 6 * 20 - 1);
         Check("tabu odd player count rounds down", new TabuSim(5, 1).players == 4 && new TabuSim(9, 1).players == 8);
 
+        // ---------------- Parti Odası: köşe oyunları ----------------
+        Check($"party hub lists at least 10 games ({PartyCatalog.All.Length})", PartyCatalog.All.Length >= 10);
+        bool iconsOk = true, catsOk = true;
+        foreach (var e in PartyCatalog.All)
+        {
+            if (Resources.Load<Sprite>("Art/" + e.icon) == null) { iconsOk = false; sb.AppendLine("  missing icon " + e.icon); }
+            if (System.Array.IndexOf(PartyCatalog.Categories, e.cat) < 0) catsOk = false;
+        }
+        Check("every party game has an icon and a category", iconsOk && catsOk);
+
+        // her köşe oyunu 2, 3 ve 4 kişiyle sonuna kadar oynanır ve bir kazanan çıkar
+        foreach (var e in PartyCatalog.All)
+        {
+            if (e.index < PartyCatalog.ZoneFirst) continue;
+            for (int n = 2; n <= 4; n++)
+            {
+                var z = PartyCatalog.Create(e.index, n, 11 + n);
+                var rnd = new System.Random(n);
+                float secs = 0;
+                while (!z.ended && secs < 600)
+                {
+                    z.Step(1 / 30f); secs += 1 / 30f;
+                    // Hızlı Hesap'ta rastgele basan her yanlışta puan kaybeder; orada bot yalnızca doğruya basar
+                    bool smart = z is MathSim;
+                    for (int i = 0; i < n; i++)
+                        if (rnd.NextDouble() < .06 && (!smart || ((MathSim)z).correct)) z.Tap(i, (float)rnd.NextDouble(), (float)rnd.NextDouble());
+                }
+                Check($"{e.name} {n}p ends with a winner ({secs:0}s)", z.ended && z.winner >= 0 && z.winner < n && z.big.Length == n);
+            }
+        }
+
+        // Bomba Pası: yalnızca bombayı tutan pas verebilir, pas sıradakine gider
+        var bomb = new BombSim(3, 1);
+        ZRun(bomb, 4.5f);
+        int h = bomb.holder;
+        bomb.Tap((h + 1) % 3);
+        Check("bomb: only the holder can pass", bomb.holder == h);
+        bomb.Tap(h);
+        Check("bomb: pass goes to the next player", bomb.holder == (h + 1) % 3);
+        bomb.fuse = .01f;
+        int victim = bomb.holder;
+        ZRun(bomb, .1f);
+        Check("bomb: holder is out when it blows", !bomb.alive[victim] && bomb.big[victim] == "BUM!");
+
+        // Tam Zamanında: hedefe en yakın duran puan alır
+        var tm = new TimerSim(2, 2);
+        ZRun(tm, 4.5f);
+        while (tm.clock < tm.target - .05f) tm.Step(1 / 60f);
+        tm.Tap(1);
+        while (tm.clock < tm.target + 1.5f) tm.Step(1 / 60f);
+        tm.Tap(0);
+        tm.Step(1 / 60f);
+        Check($"timer: closest to {TimerSim.Sec(tm.target)} scores", tm.scores[1] == 1 && tm.scores[0] == 0);
+
+        // Hızlı Hesap: yanlışa basan puan kaybeder ve kilitlenir, doğruya ilk basan puan alır
+        var mt = new MathSim(2, 3);
+        ZRun(mt, 4.5f);
+        int guard = 0;
+        while (mt.correct && guard++ < 60 * 60) mt.Step(1 / 60f);   // yanlış bir işlem gelene kadar bekle (yeni tur başladığı an)
+        mt.Tap(0);
+        Check($"math: tapping a wrong sum locks ({mt.big[0]})", mt.locked[0]);
+        guard = 0;
+        while (!mt.correct && guard++ < 60 * 60) mt.Step(1 / 60f);
+        int s1 = mt.scores[1];
+        mt.Tap(1);
+        Check("math: first tap on a right sum scores", mt.scores[1] == s1 + 1);
+
+        // Köstebek Avı: köstebeğe dokunan puan alır, boşa dokunmak bir şey yapmaz, herkese aynı köstebekler çıkar
+        var ml = new MoleSim(2, 4);
+        ZRun(ml, 4.5f);
+        guard = 0;
+        while (ml.pops[0].Count == 0 && guard++ < 600) ml.Step(1 / 60f);
+        var mole = ml.pops[0][0];
+        Check("mole: same moles for everyone", ml.pops[1].Count == ml.pops[0].Count && ml.pops[1][0].x == mole.x);
+        ml.Tap(0, mole.x > .5f ? .05f : .95f, .97f);
+        Check("mole: tapping empty ground does nothing", ml.scores[0] == 0);
+        ml.Tap(0, mole.x, mole.y);
+        Check("mole: tapping a mole scores (or a bomb costs)", mole.bomb ? ml.scores[0] == 0 : ml.scores[0] == 1);
+
+        // Balon Şişir: sınırı geçen balon patlar
+        var bl = new BalloonSim(2, 5);
+        ZRun(bl, 4.5f);
+        for (int i = 0; i <= bl.limit; i++) bl.Tap(0);
+        bl.Tap(1);
+        Check($"balloon: pumping past {bl.limit} pops it", bl.popped[0] && !bl.popped[1]);
+        ZRun(bl, BalloonSim.RoundTime);
+        Check("balloon: the unpopped balloon takes the round", bl.scores[1] == 1);
+
+        // Son Kalan: erken basan elenir; BAS! sonrası en son basan elenir
+        var ls = new LastSim(3, 6);
+        ZRun(ls, 3.4f);   // oyun başladı, BAS! en erken 1,2 sn sonra
+        ls.Tap(2);
+        Check("last: early tap is out", !ls.alive[2]);
+        var ls2 = new LastSim(3, 7);
+        ZRun(ls2, 3.4f);
+        guard = 0;
+        while (!ls2.go && guard++ < 600) ls2.Step(1 / 60f);
+        ls2.Tap(0); ls2.Tap(1);
+        Check("last: slowest is out", !ls2.alive[2] && ls2.alive[0] && ls2.alive[1]);
+
+        // Kaç Tane?: doğru sayıyı tutturan turu alır
+        var ct = new CountSim(2, 8);
+        ZRun(ct, 4.5f + CountSim.ShowTime + .1f);
+        Check("count: guessing opens after the stars hide", ct.Guessing);
+        for (int i = 0; i < ct.answer; i++) ct.Tap(0);
+        ct.Tap(1);
+        ZRun(ct, CountSim.GuessTime);
+        Check($"count: exact guess ({ct.answer}) wins the round", ct.scores[0] == 1 && ct.scores[1] == 0);
+
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
         if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);
@@ -167,5 +276,6 @@ public static class PartyVerify
     static bool Tapped(CarSim c) { c.Tap(0); return !c.cars[0].braking; }
 
     static void Run(PartySim s, float seconds) { for (float t = 0; t < seconds; t += 1 / 60f) s.Step(1 / 60f); }
+    static void ZRun(ZoneSim s, float seconds) { for (float t = 0; t < seconds; t += 1 / 60f) s.Step(1 / 60f); }
     static void Until(PartySim s, Phase p) { for (int i = 0; i < 60 * 10 && s.phase != p && s.phase != Phase.End; i++) s.Step(1 / 60f); }
 }

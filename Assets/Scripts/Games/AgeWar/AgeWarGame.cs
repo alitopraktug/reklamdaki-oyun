@@ -388,11 +388,13 @@ namespace RO.War
                     Shoot(fv.body.transform.position + Vector3.up * .3f, dst, to, from.age);
                 }
             }
-            if (from == null && to != null && to.side == 0 && views.TryGetValue(to, out var gv))
+            if (from == null && to != null && views.TryGetValue(to, out var gv))
             {
-                // düşman üs topu (ilk atışta bir kez tanıtılır)
-                if (!gunSaid) { gunSaid = true; Toast.Show("Düşman üssünün topu yakına gelen askeri vurur!"); }
-                Shoot(new Vector3(X(AgeWarSim.Length - AgeWarSim.BaseRange * .45f), baseTop[1] + .6f, 0), gv.body.transform.position, to, sim.enemyAge);
+                // üs topu: düşmanınki her zaman, oyuncununki uzun savaşta (ilk düşman atışında bir kez tanıtılır)
+                bool enemyGun = to.side == 0;
+                if (enemyGun && !gunSaid) { gunSaid = true; Toast.Show("Düşman üssünün topu yakına gelen askeri vurur!"); }
+                float bx = enemyGun ? AgeWarSim.Length - AgeWarSim.BaseRange * .45f : AgeWarSim.BaseRange * .45f;
+                Shoot(new Vector3(X(bx), baseTop[enemyGun ? 1 : 0] + .6f, 0), gv.body.transform.position, to, enemyGun ? sim.enemyAge : sim.age);
             }
             if (to == null && from != null)
             {

@@ -175,10 +175,10 @@ public class QaDriver : MonoBehaviour
         SettingsPanel.Show(app.Canvas.transform); yield return Wait(0.6f); Shot("menu_04_settings");
         SettingsPanel.Open.Close(); yield return Wait(0.5f);
         SupportPanel.Show(app.Canvas.transform); yield return Wait(0.6f); Shot("menu_05_support");
-        foreach (var m in FindObjectsByType<Modal>()) m.Close();
+        foreach (var m in FindObjectsByType<Modal>(FindObjectsSortMode.None)) m.Close();
         yield return Wait(0.5f);
         ConsentPanel.Show(app.Canvas.transform, null); yield return Wait(0.6f); Shot("menu_06_consent");
-        foreach (var m in FindObjectsByType<Modal>()) m.Close();
+        foreach (var m in FindObjectsByType<Modal>(FindObjectsSortMode.None)) m.Close();
         yield return Wait(0.5f);
         var rs = RewardShow.Play("7. GÜN BÜYÜK ÖDÜL!", 500, true, null);
         yield return Wait(0.8f); Shot("menu_07_reward_a");
@@ -201,15 +201,20 @@ public class QaDriver : MonoBehaviour
             yield return Wait(0.8f); Shot("town_01_built");
             typeof(RO.Town.TownGame).GetMethod("ShowSkins", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(tg, null);
             yield return Wait(0.6f); Shot("town_02_skins");
-            foreach (var mm in FindObjectsByType<Modal>()) mm.Close();
+            foreach (var mm in FindObjectsByType<Modal>(FindObjectsSortMode.None)) mm.Close();
             yield return Wait(0.4f);
             app.ShowMenu(); yield return Wait(0.8f); yield break;
         }
         if (d.id == "party")
         {
-            for (int g = 0; g < 6; g++)
+            RO.Party.PartyHub.Show(app.Canvas.transform, d);
+            yield return Wait(0.8f); Shot("party_hub");
+            RO.Party.PartyHub.CloseOpen();
+            yield return Wait(0.4f);
+            foreach (var e in RO.Party.PartyCatalog.All)
             foreach (int n in new[] { 2, 4 })
             {
+                int g = e.index;
                 app.StartGame(d, g * 10 + n);
                 yield return Wait(1.2f); Shot($"party_{g}_{n}p_a");
                 yield return Wait(3.2f); Shot($"party_{g}_{n}p_b");

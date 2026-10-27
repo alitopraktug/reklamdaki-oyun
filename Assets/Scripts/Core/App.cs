@@ -174,9 +174,10 @@ namespace RO
             var reward = FindAnyObjectByType<RewardShow>();
             if (reward != null) { reward.OnPointerDown(null); return; }
             if (FindAnyObjectByType<FakeAdScreen>() != null) return;
-            var modals = FindObjectsByType<Modal>();
+            var modals = FindObjectsByType<Modal>(FindObjectsSortMode.None);
             if (modals.Length > 0) { modals[modals.Length - 1].Close(); return; }
             if (SettingsPanel.Open != null) { SettingsPanel.Open.Close(); return; }
+            if (current == null && Party.PartyHub.IsOpen) { Party.PartyHub.CloseOpen(); return; }
             if (resultRoot != null) { ShowMenu(); return; }
             if (current != null)
             {
@@ -589,7 +590,7 @@ namespace RO
         void GameCard(GameDef d)
         {
             bool party = d.id == "party";
-            float h = party ? 270 + 130 + 6 * 150 + 80 : d.ready ? 380 : 250;
+            float h = party ? 400 : d.ready ? 380 : 250;
             var (top, bottom, border) = CardColors(d.id);
             var card = d.ready
                 ? UI.Panel(menuContent, "card_" + d.id, top, bottom, border)
@@ -759,52 +760,14 @@ namespace RO
             go.gameObject.AddComponent<Breathe>();
         }
 
-        /// Parti kartı: oyuncu sayısı seçimi (2/3/4), üç refleks oyunu ve üç araba oyunu.
+        /// Parti kartı: oyun sayısı ve Parti Odası'na giriş. Oyunlar ve oyuncu sayısı odanın içinde seçilir.
         void PartyControls(Transform card, GameDef d)
         {
-            int players = Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4);
-            var seg = UI.Node(card, "Players").Fill(0, 1, 1, 1, 34, -380, 30, 260);
-            var hl = seg.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 16;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            for (int p = 2; p <= 4; p++)
-            {
-                int pp = p;
-                bool on = p == players;
-                UI.Btn(seg, Art.Ui(on ? "Yellow" : "Grey", "button_rectangle_depth_gradient"), p + " kişi", 46, UI.Ink,
-                    () => { PlayerPrefs.SetInt("partyN", pp); PlayerPrefs.Save(); RefreshMenu(); });
-            }
-
-            var list = UI.Node(card, "Games").Fill(0, 0, 1, 0, 34, 40, 30, -(6 * 150 + 80));
-            var vl = list.gameObject.AddComponent<VerticalLayoutGroup>();
-            vl.spacing = 18;
-            vl.childControlWidth = vl.childControlHeight = true;
-            vl.childForceExpandWidth = vl.childForceExpandHeight = true;
-            string[] sub = { "Yeşil yanınca ilk basan kazanır.", "En hızlı tıklayan çizgiyi ilk geçer.", "Yazı ile renk aynıysa bas, değilse sakın." };
-            for (int g = 0; g < 6; g++)
-            {
-                if (g == 3)
-                {
-                    var cars = UI.Drop(UI.Txt(list, "ARABALAR", 38, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#0B1D63"), 4);
-                    UI.Size(cars, 62);
-                }
-                int gg = g;
-                bool car = g >= Party.CarGame.FirstIndex;
-                var b = UI.Btn(list, Art.RoundRect(car ? "carrow" : "partyrow", 160, 120, 40, Art.Hex(car ? "#3A2A7F" : "#16307F"), Art.Hex(car ? "#271B63" : "#0F2468"), Art.Hex("#0B1D63"), 5), null, 0, Color.white,
-                    () => StartGame(d, gg * 10 + Mathf.Clamp(PlayerPrefs.GetInt("partyN", 2), 2, 4)), false);
-                UI.Size(b, 132);
-                string title = car ? Party.CarSim.Names[g - 3] : Party.PartySim.Names[g];
-                string what = car ? Party.CarSim.Short[g - 3] : sub[g];
-                var nm = UI.Txt(b.transform, title, 48, Color.white, TextAnchor.UpperLeft);
-                nm.rectTransform.Fill(0, 0, 1, 1, 36, 50, 220, 18);
-                var ds = UI.Txt(b.transform, what, 30, UI.Soft, TextAnchor.LowerLeft, false);
-                ds.rectTransform.Fill(0, 0, 1, 1, 36, 22, 220, 70);
-                var play = UI.Img(b.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "play");
-                play.rectTransform.At(1, .5f, 1, .5f, -24, 4, 180, 90);
-                var pt = UI.Txt(play.transform, "Oyna", 42, UI.Ink);
-                pt.rectTransform.Fill(0, 0, 1, 1, 0, 14, 0, 0);
-            }
+            var info = UI.Txt(card, Party.PartyCatalog.All.Length + " oyun · refleks, cesaret, zekâ, arabalar", 32, Color.white, TextAnchor.MiddleLeft, false);
+            info.rectTransform.Fill(0, 0, 1, 0, 40, 40, 380, -110);
+            var go = UI.Btn(card, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Parti Odası", 42, UI.Ink, () => Party.PartyHub.Show(Canvas.transform, d));
+            go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 330, 110);
+            go.gameObject.AddComponent<Breathe>();
         }
 
         public void ShowMenu() => fader.Run(ShowMenuNow);
@@ -816,6 +779,12 @@ namespace RO
             SetBackground(Art.Hex("#4483F7"), Art.Hex("#1A2C86"));
             RefreshMenu();
             menu.gameObject.SetActive(true);
+            // parti oyunundan dönünce Parti Odası açık gelsin
+            if (Party.PartyHub.ReopenAfterGame)
+            {
+                Party.PartyHub.ReopenAfterGame = false;
+                Party.PartyHub.Show(Canvas.transform, Games.Find(g => g.id == "party"));
+            }
         }
 
         // ------------------------------------------------------------ oyun akışı

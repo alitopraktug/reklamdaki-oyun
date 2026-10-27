@@ -39,8 +39,9 @@ namespace RO.Party
             int game = level / 10;
             if (game >= 3)
             {
-                // arabalı oyunlar ve Tabu kendi bileşenlerinde; bu nesne yalnızca onları taşır
-                delegated = game == TabuGame.Index ? (IMiniGame)gameObject.AddComponent<TabuGame>() : gameObject.AddComponent<CarGame>();
+                // arabalı oyunlar, Tabu ve köşe oyunları kendi bileşenlerinde; bu nesne yalnızca onları taşır
+                delegated = game >= PartyCatalog.ZoneFirst ? gameObject.AddComponent<ZoneGame>()
+                    : game == TabuGame.Index ? (IMiniGame)gameObject.AddComponent<TabuGame>() : gameObject.AddComponent<CarGame>();
                 delegated.Begin(level);
                 return;
             }
