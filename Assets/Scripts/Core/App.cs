@@ -603,7 +603,13 @@ namespace RO
             icon.rectTransform.Fill(0, 0, 1, 1, 14, 14, 14, 14);
 
             var title = UI.Drop(UI.Txt(card.transform, d.title, 64, d.ready ? Color.white : Art.Hex("#4A4F66"), TextAnchor.UpperLeft), new Color(0, 0, 0, d.ready ? .25f : 0), 4);
-            title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 30, 38);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -112, 30, 28);
+            // uzun adlar ("Çağlar Boyu Savaş") ikinci satıra taşıp açıklamanın üstüne binmesin: tek satıra sığacak kadar küçülür
+            title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            title.verticalOverflow = VerticalWrapMode.Truncate;
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 36;
+            title.resizeTextMaxSize = 64;
             var desc = UI.Txt(card.transform, d.desc, 34, d.ready ? UI.Soft : Art.Hex("#5C6178"), TextAnchor.UpperLeft, false);
             desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 34, 114);
 
@@ -623,7 +629,7 @@ namespace RO
             int next = Mathf.Min(done, d.levels - 1);
 
             // ana eylem: kaldığın yerden devam
-            title.rectTransform.Fill(0, 1, 1, 1, 236, -110, 300, 38);
+            title.rectTransform.Fill(0, 1, 1, 1, 236, -112, 300, 28);
             desc.rectTransform.Fill(0, 1, 1, 1, 236, -214, 300, 114);
             var play = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), done >= d.levels ? "Tekrar" : "Bölüm " + (next + 1), 42, UI.Ink, () => StartGame(d, next));
             play.GetComponent<RectTransform>().At(1, 1, 1, 1, -30, -40, 270, 116);

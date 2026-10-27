@@ -269,6 +269,7 @@ public class QaDriver : MonoBehaviour
             {
                 if (sim.CanEvolve) sim.Evolve();
                 if (sim.SpecialReady && sim.Population(1) >= 3) sim.UseSpecial();
+                if (sim.towers[0][0] == null && sim.gold >= RO.War.AgeWarSim.Towers[sim.age].cost + 40) sim.BuildTower(0);   // görüntüde kule de olsun
                 if (sim.Buy(n % 6 < 3 ? 0 : n % 6 < 5 ? 1 : 2)) n++;
                 yield return null;
             }
