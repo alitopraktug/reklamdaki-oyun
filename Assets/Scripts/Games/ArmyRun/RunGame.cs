@@ -19,7 +19,8 @@ namespace RO.Run
         bool dragging;
         RectTransform tip;
         Button boost;
-        public const int BoostCost = 80, BoostSoldiers = 10;
+        public const int BoostCost = 80;
+        int BoostSoldiers => Mathf.Max(5, sim.start * 2);
 
         readonly List<SpriteRenderer> army = new List<SpriteRenderer>();
         Transform armyRoot, bossRoot;
@@ -48,7 +49,10 @@ namespace RO.Run
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
             // başlangıç takviyesi: koşu başlamadan altınla +10 asker
             boost = UI.Btn(hud.root, Art.Ui(Save.Coins >= BoostCost ? "Green" : "Grey", "button_rectangle_depth_gradient"), "+" + BoostSoldiers + " asker · " + BoostCost + " altın", 42, UI.Ink, BuyBoost);
-            boost.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, 0, -170, 560, 120);
+            boost.GetComponent<RectTransform>().At(.5f, 0, .5f, 0, 0, 320, 620, 130);
+            var bc = UI.Img(boost.transform, Art.Tile("coin_gold"), Color.white, "coin");
+            bc.preserveAspect = true; bc.rectTransform.At(0, .5f, 0, .5f, 40, 6, 56, 56);
+            boost.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 80, 18, 16, 4);
 
             root = new GameObject("RunWorld").transform;
             root.SetParent(App.I.World, false);
@@ -64,8 +68,11 @@ namespace RO.Run
             if (sim.state != RunState.Ready) return;
             if (Save.Coins < BoostCost) { Toast.Show(BoostCost + " altın gerekiyor."); return; }
             Save.Coins -= BoostCost;
-            sim.count += BoostSoldiers;
+            int add = BoostSoldiers;
+            sim.count += add;
             Sfx.Play("coin");
+            Sfx.Play("magic", 0.6f, 1.2f);
+            Toast.Show("+" + add + " asker!");
             Destroy(boost.gameObject);
             UpdateHud();
             Render();

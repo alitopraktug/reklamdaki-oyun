@@ -52,8 +52,11 @@ namespace RO.Shoot
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
             if (GunLevel < GunMax)
             {
-                upg = UI.Btn(hud.root, Art.Ui(Save.Coins >= GunCost ? "Green" : "Grey", "button_rectangle_depth_gradient"), "Silah gücü " + (GunLevel + 1) + " · " + GunCost + " altın", 40, UI.Ink, BuyGun);
-                upg.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, 0, -170, 600, 120);
+                upg = UI.Btn(hud.root, Art.Ui(Save.Coins >= GunCost ? "Green" : "Grey", "button_rectangle_depth_gradient"), "Silah gücü " + (GunLevel + 1) + " (+%10 hasar) · " + GunCost, 38, UI.Ink, BuyGun);
+                upg.GetComponent<RectTransform>().At(.5f, 0, .5f, 0, 0, 320, 700, 130);
+                var gc = UI.Img(upg.transform, Art.Tile("coin_gold"), Color.white, "coin");
+                gc.preserveAspect = true; gc.rectTransform.At(1, .5f, 1, .5f, -44, 6, 52, 52);
+                upg.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 16, 18, 80, 4);
             }
 
             root = new GameObject("ShootWorld").transform;

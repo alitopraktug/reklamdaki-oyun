@@ -84,6 +84,7 @@ namespace RO.War
             bool boss = lvl % 10 == 9;
             App.I.SetBackground(Art.Hex("#8ED0FF"), Art.Hex("#DDF3FF"));
             hud = App.I.ShowHud("Çağlar Boyu Savaş · " + (lvl + 1), boss ? "BOSS SAVAŞI · üssü yık, çağ atla." : "Asker gönder, tecrübe topla, çağ atla.");
+            if (hud.counterBox) hud.counterBox.gameObject.SetActive(false);   // bu oyunda sayaç alt panelde
             root = new GameObject("WarWorld").transform;
             root.SetParent(App.I.World, false);
             // ilk savaş öğretici: seçim sorulmaz, kısa savaş başlar. Sonrakilerde seçim, giriş kartı kapanınca gelir
@@ -93,6 +94,7 @@ namespace RO.War
 
         System.Collections.IEnumerator ChooserAfterIntro(bool boss)
         {
+            yield return null;   // giriş kartı Begin'den sonra açılır: bir kare bekle
             while (App.I.IntroShowing) yield return null;
             if (sim == null) ShowChooser(boss);
         }
@@ -294,9 +296,9 @@ namespace RO.War
                 });
                 unitBtns[i] = b;
                 unitIcons[i] = UI.Img(b.transform, null, Color.white, "icon");
-                unitIcons[i].rectTransform.Fill(0, 0, 1, 1, 30, 70, 30, 20);
+                unitIcons[i].rectTransform.Fill(0, .52f, 1, 1, 30, 0, 30, 14);
                 unitTexts[i] = UI.Txt(b.transform, "", 28, i == 3 ? UI.Ink : Color.white, TextAnchor.LowerCenter);
-                unitTexts[i].rectTransform.Fill(0, 0, 1, 1, 6, 20, 6, 0);
+                unitTexts[i].rectTransform.Fill(0, 0, 1, .54f, 6, 18, 6, 0);
                 unitTexts[i].resizeTextForBestFit = true; unitTexts[i].resizeTextMinSize = 18; unitTexts[i].resizeTextMaxSize = 28;
                 unitTexts[i].verticalOverflow = VerticalWrapMode.Truncate;   // best fit yalnızca taşma kesilince küçültür
             }
@@ -600,7 +602,7 @@ namespace RO.War
 
             evoFill.Fill(0, 0, sim.EvolveProgress, 1);
             evoFill.offsetMin = new Vector2(8, 14); evoFill.offsetMax = new Vector2(-8, -8);
-            evoText.text = sim.age >= AgeWarSim.Ages.Length - 1 ? "Son çağ!" : sim.CanEvolve ? "ÇAĞ ATLA! · " + sim.EvolveCost : sim.XpReady ? "Çağ için " + sim.EvolveCost + " altın" : "Tecrübe " + Mathf.RoundToInt(sim.EvolveProgress * 100) + "%";
+            evoText.text = sim.age >= AgeWarSim.Ages.Length - 1 ? "Son çağ!" : sim.CanEvolve ? "ÇAĞ ATLA! · " + sim.EvolveCost : sim.XpReady ? "Çağ için " + sim.EvolveCost + " altın" : "%" + Mathf.RoundToInt(sim.EvolveProgress * 100) + " → " + AgeWarSim.Ages[sim.age + 1];
             var br = evoBtn.GetComponent<Breathe>();
             if (sim.CanEvolve && br == null) evoBtn.gameObject.AddComponent<Breathe>(); else if (!sim.CanEvolve && br != null) Destroy(br);
             float sp = 1 - sim.specialCd / AgeWarSim.SpecialCooldown;

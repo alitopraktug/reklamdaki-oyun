@@ -40,9 +40,9 @@ namespace RO.Pin
             sim.Spark += OnSpark;
             sim.MonsterDied += () => { Sfx.Play("bump"); App.I.Shake(0.35f); };
             sim.Won += () => App.I.Win("pin", level, PinLevels.All.Length, "Kurtardın!", "Altının %" + (100 * sim.collected / Mathf.Max(1, sim.goldTotal)) + "'ini kurtardın.", 50, sim.Stars);
-            sim.Lost += msg => App.I.Lose(msg);
+            sim.Lost += msg => StartCoroutine(LoseMoment(msg));
 
-            App.I.SetBackground(Art.Hex("#3B6FE0"), Art.Hex("#14246E"));
+            App.I.SetBackground(Art.Hex("#3A2A5C"), Art.Hex("#120A1F"));
             hud = App.I.ShowHud("Pim Çek · Bölüm " + (lvl + 1), L.hint);
             if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
             hud.SetCounter("0 / " + sim.need, 0);
@@ -56,8 +56,21 @@ namespace RO.Pin
             Build();
         }
 
+        /// Kaybetme anı: 1,2 sn ağır çekim, sarsıntı ve kırmızı parıltı; sonra sonuç ekranı.
+        System.Collections.IEnumerator LoseMoment(string msg)
+        {
+            Time.timeScale = 0.35f;
+            App.I.Shake(0.4f);
+            Haptics.Buzz();
+            for (int i = 0; i < 3; i++) App.I.Fx.Burst(root.position, Art.Hex("#FF5A4E"), 14, cs * 30, cs * 1.2f, -cs * 40, 0.8f);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Time.timeScale = 1f;
+            App.I.Lose(msg);
+        }
+
         public void Stop()
         {
+            Time.timeScale = 1f;
             if (root) Destroy(root.gameObject);
             Destroy(gameObject);
         }

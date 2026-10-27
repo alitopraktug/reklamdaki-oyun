@@ -56,7 +56,7 @@ namespace RO.Sort
             hidden.Clear();
             foreach (var tb in sim.tubes) hidden.Add(lvl >= HiddenFrom ? TopRunStart(tb) : 0);
             App.I.SetBackground(Art.Hex("#5B4BD6"), Art.Hex("#1B1F6E"));
-            hud = App.I.ShowHud("Renkli Su · Bölüm " + (lvl + 1), "Bir tüpe dokun, sonra dökeceğin tüpe dokun.");
+            hud = App.I.ShowHud("Renkli Su · Bölüm " + (lvl + 1), lvl >= HiddenFrom ? "Mor katmanlar gizli: üstünü boşaltınca rengi açılır." : "Bir tüpe dokun, sonra dökeceğin tüpe dokun.");
             if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
             BuildButtons();
             root = new GameObject("SortWorld").transform;
@@ -183,7 +183,7 @@ namespace RO.Sort
         /// Tüpün içini çizer. add/remove: dökme sırasında kesirli miktarlar.
         public const int HiddenFrom = 10;
         readonly List<int> hidden = new List<int>();
-        static readonly Color HiddenCol = Art.Hex("#5A5F7A");
+        static readonly Color HiddenCol = Art.Hex("#6B5FA8"), HiddenCol2 = Art.Hex("#5A4F94");
 
         static int TopRunStart(List<int> tb)
         {
@@ -209,7 +209,7 @@ namespace RO.Sort
             var parts = new List<(int c, float h)>();
             for (int ci = 0; ci < tube.Count; ci++)
             {
-                int c = ci < hid ? -1 : tube[ci];
+                int c = ci < hid ? -2 - ci : tube[ci];   // gizli birimler birleşmesin: her biri ayrı katman
                 if (parts.Count > 0 && parts[parts.Count - 1].c == c) parts[parts.Count - 1] = (c, parts[parts.Count - 1].h + 1);
                 else parts.Add((c, 1));
             }
@@ -236,7 +236,7 @@ namespace RO.Sort
                 float hh = p.h * Lh;
                 var s = Seg(v, k);
                 s.enabled = true;
-                s.color = p.c < 0 ? HiddenCol : Colors[p.c];
+                s.color = p.c < 0 ? ((-p.c) % 2 == 0 ? HiddenCol : HiddenCol2) : Colors[p.c];
                 float cy = fromMouth ? y - hh / 2 : y + hh / 2;
                 s.transform.localPosition = new Vector3(0, cy, 0);
                 s.transform.localScale = new Vector3(1.3f, hh + 0.01f, 1);
