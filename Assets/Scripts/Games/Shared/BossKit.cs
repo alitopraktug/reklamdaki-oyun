@@ -88,7 +88,7 @@ namespace RO
             barBg = RoadKit.Sr(root, "hpbg", px, 3);
             barBg.color = new Color(0.08f, 0.02f, 0.06f, 0.9f);
             barBg.transform.localScale = new Vector3(w / s, 0.32f / s, 1);
-            barBg.transform.localPosition = new Vector3(0, 0.35f, -1.6f);
+            barBg.transform.localPosition = new Vector3(0, 1.45f, -1.2f);
             barFill = RoadKit.Sr(root, "hpfill", px, 4);
             barFill.color = Art.Hex("#FF4A3E");
         }
@@ -103,7 +103,7 @@ namespace RO
             shownHp = Mathf.MoveTowards(shownHp, hp, dt * 0.8f);
             float w = baseScale * 0.9f, s = barBg.sprite.bounds.size.x;
             barFill.transform.localScale = new Vector3(w * shownHp / s, 0.22f / s, 1);
-            barFill.transform.localPosition = new Vector3(-w * (1 - shownHp) / 2, 0.35f, -1.65f);
+            barFill.transform.localPosition = new Vector3(-w * (1 - shownHp) / 2, 1.45f, -1.25f);
             barBg.enabled = barFill.enabled = fighting || hp < 1;
             float speed = fighting ? 9f : 4f;
             body.sprite = Art.Enemy(Mathf.Sin(t * speed) > 0 ? kind.a : kind.b);

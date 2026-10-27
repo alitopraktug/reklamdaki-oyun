@@ -110,6 +110,7 @@ namespace RO.Shoot
             }
 
             StepBullets(dt);
+            if (state == ShootState.End) return;   // boss bu karede öldüyse aynı karede kaybetme gelmesin
 
             // düşmanlar ilerler, oyuncu engellere çarpar
             foreach (var e in ents)

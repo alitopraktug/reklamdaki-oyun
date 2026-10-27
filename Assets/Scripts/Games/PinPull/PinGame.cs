@@ -39,7 +39,7 @@ namespace RO.Pin
             sim.Collected += OnCollected;
             sim.Spark += OnSpark;
             sim.MonsterDied += () => { Sfx.Play("bump"); App.I.Shake(0.35f); };
-            sim.Won += () => App.I.Win("pin", level, PinLevels.All.Length, "Kurtardın!", "Altının %" + (100 * sim.collected / Mathf.Max(1, sim.goldTotal)) + " kadarını kurtardın.", 50, sim.Stars);
+            sim.Won += () => App.I.Win("pin", level, PinLevels.All.Length, "Kurtardın!", "Altının %" + (100 * sim.collected / Mathf.Max(1, sim.goldTotal)) + "'ini kurtardın.", 50, sim.Stars);
             sim.Lost += msg => App.I.Lose(msg);
 
             App.I.SetBackground(Art.Hex("#3B6FE0"), Art.Hex("#14246E"));
@@ -236,6 +236,7 @@ namespace RO.Pin
             int n = 0;
             // simülasyon 90 Hz: sıvılar ve altın gerçek zamandan %50 hızlı akar, bekleme kısalır
             while (acc >= 1f / 90f && n < 4) { acc -= 1f / 90f; n++; sim.Tick(); }
+            if (n == 4) acc = 0;   // yavaş cihazda birikip ağır çekime dönmesin
             if (boss) boss.SetHp(1 - sim.collected / (float)Mathf.Max(1, sim.need));
             Render();
         }

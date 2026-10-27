@@ -29,7 +29,7 @@ namespace RO
             var canvas = App.I.Canvas.transform;
             var root = UI.Node(canvas, "RewardShow").Fill(0, 0, 1, 1);
             root.SetAsLastSibling();
-            var dim = UI.Img(root, null, new Color(0.02f, 0.04f, 0.15f, 0.82f), "dim");
+            var dim = UI.Img(root, null, new Color(0.04f, 0.07f, 0.25f, 0.92f), "dim");
             dim.rectTransform.Fill(0, 0, 1, 1);
             dim.raycastTarget = true;
             var r = root.gameObject.AddComponent<RewardShow>();
@@ -62,6 +62,7 @@ namespace RO
             coin.rectTransform.At(0, .5f, 0, .5f, 10, 0, 80, 80);
             r.counter = UI.Txt(pill.transform, "+0", 50, UI.Sun, TextAnchor.MiddleRight);
             r.counter.rectTransform.Fill(0, 0, 1, 1, 90, 4, 28, 0);
+            r.counterRt.gameObject.SetActive(false);   // sandık açılınca belirir
             Sfx.Play("jump", .6f, .8f);
             return r;
         }
@@ -96,6 +97,7 @@ namespace RO
                 rt.anchoredPosition = from;
                 flying.Add((rt, from, ctrl, .15f + i * .045f, false));
             }
+            counterRt.gameObject.SetActive(true);
             counterRt.SetAsLastSibling();
         }
 

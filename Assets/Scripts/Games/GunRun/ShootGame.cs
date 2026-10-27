@@ -145,8 +145,8 @@ namespace RO.Shoot
             bsh.transform.localScale = new Vector3(8f, 3f, 1);
             boss = new BossView(bossRoot, sim.level, 7f, 3.1f);
             bossSr = boss.body;
-            float pillY = BossView.IsGiant(sim.level) ? 8.0f : 6.5f;
-            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, pillY, -0.2f), Art.Hex("#7A2BD8"), 0.75f, out bossLabel);
+            // ad ve can: boss'un ayaklarının önünde, yolda (üst çubuğa ve gövdeye binmez)
+            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, 0.75f, -2.4f), Art.Hex("#7A2BD8"), 0.7f, out bossLabel);
 
 
             // kahraman
@@ -263,7 +263,7 @@ namespace RO.Shoot
 
         void UpdateHud()
         {
-            if (sim.state == ShootState.Boss) hud.SetCounter("Boss " + sim.bossHp + "  ·  Can " + sim.hearts, 1 - sim.bossHp / (float)sim.bossMax);
+            if (sim.state == ShootState.Boss) hud.SetCounter("Can " + sim.hearts + "  ·  boss vuruluyor", 1 - sim.bossHp / (float)sim.bossMax);
             else hud.SetCounter("Can " + sim.hearts + "  ·  " + sim.coins, Mathf.Clamp01(sim.dist / (sim.bossZ - ShootSim.StopGap)));
         }
 

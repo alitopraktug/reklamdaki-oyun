@@ -180,6 +180,7 @@ namespace RO.Bee
         public void Revive()
         {
             if (!CanRevive) return;
+            // kaçan arılar geri gelmez: reklamla alınan devam gerçekten kurtarsın (yıldız en çok 2)
             bees.Clear();
             state = BeeState.Defend;
             revived = true;

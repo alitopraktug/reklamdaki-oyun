@@ -82,7 +82,10 @@ namespace RO.Sort
         public bool Undo()
         {
             if (hist.Count == 0) return false;
-            tubes = hist.Pop();
+            var back = hist.Pop();
+            // +1 tüpten sonra geri alınırsa eklenen boş tüp kalsın (tüp sayısı azalmasın)
+            while (back.Count < tubes.Count) back.Add(new List<int>());
+            tubes = back;
             moves = Math.Max(0, moves - 1);
             return true;
         }

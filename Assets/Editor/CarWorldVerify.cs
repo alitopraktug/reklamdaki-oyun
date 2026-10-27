@@ -37,7 +37,7 @@ public static class CarWorldVerify
         var cr = new GarageSim(0, "");
         Check("city open, desert locked", cr.EventOpen(0) && !cr.EventOpen(1) && !cr.DistrictOpen(1));
         int r1 = cr.Finish(0, 2), r2 = cr.Finish(0, 3), r3 = cr.Finish(0, 3), r4 = cr.Finish(0, 0);
-        Check($"rewards: first stars pay, replays small ({r1},{r2},{r3},{r4})", r1 > r2 && r2 > 0 && r3 == 10 + 4 && r4 == 0 && cr.stars[0] == 3 && cr.EventOpen(1));
+        Check($"rewards: first stars pay, replays small ({r1},{r2},{r3},{r4})", r1 > r2 && r2 > 0 && r3 == 15 + GarageSim.Events[0].reward / 6 && r4 == 0 && cr.stars[0] == 3 && cr.EventOpen(1));
         for (int e = 0; e < 5; e++) cr.stars[e] = 2;
         Check("8 stars open the desert", cr.DistrictOpen(1) && cr.EventOpen(5) && !cr.EventOpen(6));
 

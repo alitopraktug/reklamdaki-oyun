@@ -133,7 +133,7 @@ namespace RO
 
             var title = UI.Txt(root, "DENEME REKLAMI", 80, UI.Sun);
             title.rectTransform.At(.5f, .62f, .5f, .5f, 0, 0, 1000, 140);
-            var sub = UI.Txt(root, "Telefonda burada gerçek bir video reklam oynar.", 40, UI.Soft, TextAnchor.MiddleCenter, false);
+            var sub = UI.Txt(root, "Reklam oynuyor…", 40, UI.Soft, TextAnchor.MiddleCenter, false);
             sub.rectTransform.At(.5f, .54f, .5f, .5f, 0, 0, 900, 120);
             f.count = UI.Txt(root, "3", 120, Color.white);
             f.count.rectTransform.At(.5f, .42f, .5f, .5f, 0, 0, 300, 180);

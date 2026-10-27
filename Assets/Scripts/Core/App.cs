@@ -153,11 +153,7 @@ namespace RO
                 Cam.transform.rotation = Quaternion.identity;
                 Cam.transform.position = new Vector3(o.x, o.y, -10);
             }
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (SettingsPanel.Open != null) SettingsPanel.Open.Close();
-                else if (current != null) ShowMenu();
-            }
+            if (Input.GetKeyDown(KeyCode.Escape)) Back();
 #if UNITY_EDITOR
             // mağaza görselleri için: Game penceresini 1320x2868 yap, F12'ye bas → StoreArt/raw/
             if (Input.GetKeyDown(KeyCode.F12))
@@ -171,6 +167,32 @@ namespace RO
         }
 
         public void Shake(float amount) => shake = Mathf.Max(shake, amount);
+
+        /// Android geri tuşu: önce en üstteki pencere kapanır; oyundaysa çıkış sorulur; menüdeyse oyundan çıkış sorulur.
+        void Back()
+        {
+            var reward = FindAnyObjectByType<RewardShow>();
+            if (reward != null) { reward.OnPointerDown(null); return; }
+            if (FindAnyObjectByType<FakeAdScreen>() != null) return;
+            var modals = FindObjectsByType<Modal>();
+            if (modals.Length > 0) { modals[modals.Length - 1].Close(); return; }
+            if (SettingsPanel.Open != null) { SettingsPanel.Open.Close(); return; }
+            if (resultRoot != null) { ShowMenu(); return; }
+            if (current != null)
+            {
+                var m = Modal.Build(Canvas.transform, "Quit", "ÇIKIŞ", 700);
+                m.Text("Menüye dönmek istiyor musun? Bu bölümdeki ilerlemen kaybolur.", 40, 160);
+                m.Button("Red", "Evet, menüye dön", 44, Color.white, () => { m.Close(); ShowMenu(); });
+                m.Button("Green", "Hayır, oynamaya devam", 44, UI.Ink, m.Close);
+                m.Fit();
+                return;
+            }
+            var q = Modal.Build(Canvas.transform, "Exit", "ÇIKIŞ", 700);
+            q.Text("Oyundan çıkmak istiyor musun?", 42, 120);
+            q.Button("Red", "Çık", 44, Color.white, Application.Quit);
+            q.Button("Green", "Kal", 44, UI.Ink, q.Close);
+            q.Fit();
+        }
 
         // 3D oyunlar (Ordu Koşusu) kamerayı kendisi yönetir; çıkışta 2D'ye döner.
         [NonSerialized] public bool CustomCamera;
@@ -343,7 +365,7 @@ namespace RO
             DailyStrip();
             QuestCard();
 
-            SectionLabel("KASABAN");
+            SectionLabel("KASABAM");
             TownCard(Games.Find(g => g.id == "town"));
             SectionLabel("ARABA DÜNYASI");
             CarsCard(Games.Find(g => g.id == "cars"));
@@ -363,7 +385,7 @@ namespace RO
         void ContinueCard()
         {
             var d = Games.Find(g => g.id == PlayerPrefs.GetString("lastGame", "pin") && g.levels > 0) ?? Games.Find(g => g.id == "pin");
-            int done = Save.Progress(d.id), next = Mathf.Min(done, d.levels - 1);
+            int done = Save.Progress(d.id), next = done >= d.levels ? 0 : done;
             bool boss = BossView.IsGiant(next);
             var b = UI.Btn(menuContent, Art.Ui(boss ? "Red" : "Yellow", "button_rectangle_depth_gradient"), null, 0, Color.white, () => StartGame(d, next));
             UI.Size(b, 170);
@@ -389,7 +411,11 @@ namespace RO
 
             var card = UI.Panel(menuContent, "daily", Art.Hex("#2B3FA8"), Art.Hex("#1B2A7A"), Art.Hex("#0B1D63"));
             UI.Size(card.transform.parent, 300);
-            string head = ready ? "GÜNLÜK ÖDÜL · " + (slot + 1) + ". gün" : "Yarın " + (daily.day + 1) + ". gün: +" + DailySim.Rewards[daily.day] + " altın";
+            string head = ready ? "GÜNLÜK ÖDÜL · " + (slot + 1) + ". gün"
+                : daily.day == 0 ? "Haftayı tamamladın! Yarın yeni seri: +" + DailySim.Rewards[0] + " altın"
+                : "Yarın " + (daily.day + 1) + ". gün: +" + DailySim.Rewards[daily.day] + " altın";
+            bool rescue = ready && daily.Broken(today) && daily.day > 0 && Monetize.I.CanOffer(Reward.Streak);
+            bool warned = false;
             var h = UI.Txt(card.transform, head, 36, UI.Sun, TextAnchor.UpperLeft);
             h.rectTransform.Fill(0, 1, 1, 1, 30, -70, 30, 20);
             var row = UI.Node(card.transform, "days").Fill(0, 0, 1, 1, 24, 24, 24, 84);
@@ -403,6 +429,12 @@ namespace RO
                     null, 0, Color.white, () =>
                     {
                         if (!now) return;
+                        if (rescue && !warned)
+                        {
+                            warned = true;
+                            Toast.Show("Serin koptu! Yeşil düğmeyle kurtarabilirsin. Yine de almak için tekrar dokun.");
+                            return;
+                        }
                         int got = daily.Claim(today);
                         Persist();
                         Save.Coins += got;
@@ -416,11 +448,12 @@ namespace RO
                 a.rectTransform.Fill(0, 0, 1, 1, 0, 14, 0, 0);
             }
             // seri koptuysa: reklamla (destekçiye reklamsız) kurtar
-            if (ready && daily.Broken(today) && daily.day > 0 && Monetize.I.CanOffer(Reward.Streak))
+            if (rescue)
             {
-                var save = UI.Btn(card.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), (Monetize.I.sim.NeedsAd ? "Reklamla " : "") + "seriyi kurtar (" + (daily.day + 1) + ". gün)", 28, UI.Ink,
-                    () => Monetize.I.Offer(Reward.Streak, 0, _ => { daily.Save(today); Persist(); Toast.Show("Serin kurtarıldı!"); RefreshMenu(); }));
+                var save = UI.Btn(card.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), (Monetize.I.sim.NeedsAd ? "Reklamla " : "") + (Monetize.I.sim.NeedsAd ? "seriyi kurtar (" : "Seriyi kurtar (") + (daily.day + 1) + ". gün)", 28, UI.Ink,
+                    () => Monetize.I.Offer(Reward.Streak, 0, _ => { if (daily.Save(today)) { Persist(); Toast.Show("Serin kurtarıldı!"); } RefreshMenu(); }));
                 save.GetComponent<RectTransform>().At(1, 1, 1, 1, -20, -14, 420, 64);
+                Fit(save);
             }
         }
 
@@ -459,6 +492,7 @@ namespace RO
                     {
                         var qq = Quests.Load();
                         int got = qq.Claim(ii);
+                        if (got <= 0) return;
                         Quests.Save(qq);
                         Save.Coins += got;
                         RewardShow.Play("Görev tamam!", got, false, RefreshMenu);
@@ -485,6 +519,7 @@ namespace RO
                     RewardShow.Play("Günün bütün görevleri!", got, true, RefreshMenu);
                 });
                 b.GetComponent<RectTransform>().Fill(0, 0, 1, 0, 24, 20, 24, -96);
+                Fit(b);
                 if (can) b.gameObject.AddComponent<Breathe>();
             }
         }
@@ -525,6 +560,7 @@ namespace RO
                     int ww = w;
                     var b = UI.Btn(row, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "+300", 32, UI.Ink, () =>
                     {
+                        if (PlayerPrefs.GetInt("bossset_" + ww, 0) != 0) return;
                         PlayerPrefs.SetInt("bossset_" + ww, 1);
                         Save.Coins += 300;
                         RewardShow.Play(Theme.Get(ww * 10).name + " bossları toplandı!", 300, true, RefreshMenu);
@@ -533,6 +569,17 @@ namespace RO
                     b.gameObject.AddComponent<Breathe>();
                 }
             }
+        }
+
+        /// Düğme yazısı uzunsa kutuya sığacak kadar küçülsün.
+        static void Fit(Button b)
+        {
+            var t = b.GetComponentInChildren<Text>();
+            if (t == null) return;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 20;
+            t.resizeTextMaxSize = t.fontSize;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
         void SectionLabel(string s)
@@ -602,11 +649,15 @@ namespace RO
             int opened = PlayerPrefs.GetInt("chest_" + d.id, 0);
             if (StarChest.Ready(stars, opened))
             {
-                var chest = UI.Btn(strip.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Sandık +" + StarChest.Reward, 30, UI.Ink, () =>
+                var chest = UI.Btn(strip.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Sandık +" + StarChest.RewardFor(opened), 30, UI.Ink, () =>
                 {
-                    PlayerPrefs.SetInt("chest_" + d.id, opened + 1);
-                    Save.Coins += StarChest.Reward;
-                    RewardShow.Play(d.title + " yıldız sandığı", StarChest.Reward, false, RefreshMenu);
+                    int cur = PlayerPrefs.GetInt("chest_" + d.id, 0);
+                    if (!StarChest.Ready(stars, cur)) return;   // çift dokunuşta iki kez verilmesin
+                    int prize = StarChest.RewardFor(cur);
+                    PlayerPrefs.SetInt("chest_" + d.id, cur + 1);
+                    PlayerPrefs.Save();
+                    Save.Coins += prize;
+                    RewardShow.Play(d.title + " yıldız sandığı", prize, false, RefreshMenu);
                 });
                 chest.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -224, 2, 200, 76);
                 chest.gameObject.AddComponent<Breathe>();
@@ -616,7 +667,7 @@ namespace RO
                 var starIcon = UI.Img(strip.transform, Art.Ui("Yellow", "star"), Color.white, "staricon");
                 starIcon.rectTransform.At(1, .5f, 1, .5f, -360, 0, 46, 46);
                 int toNext = StarChest.Every - (stars - opened * StarChest.Every);
-                var st = UI.Txt(strip.transform, stars + "/" + d.levels * 3 + "\nsandığa " + toNext, 24, UI.Sun, TextAnchor.MiddleLeft);
+                var st = UI.Txt(strip.transform, stars + "/" + d.levels * 3 + "\nsandığa " + toNext + " yıldız", 24, UI.Sun, TextAnchor.MiddleLeft);
                 st.rectTransform.At(1, .5f, 0, .5f, -332, 0, 120, 70);
             }
             var lv = UI.Btn(strip.transform, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Bölümler", 32, Color.white, () => LevelSelect.Show(Canvas.transform, d));
@@ -779,6 +830,7 @@ namespace RO
         void ShowMenuNow()
         {
             StopCurrent();
+            Application.targetFrameRate = 30;   // menü durgun: pil ve ısınma için 30 kare yeter
             SetBackground(Art.Hex("#4483F7"), Art.Hex("#1A2C86"));
             RefreshMenu();
             menu.gameObject.SetActive(true);
@@ -797,6 +849,7 @@ namespace RO
             menu.gameObject.SetActive(false);
             curDef = d;
             curLevel = level;
+            Application.targetFrameRate = 60;
             if (d.levels > 0) { PlayerPrefs.SetString("lastGame", d.id); PlayerPrefs.Save(); }
             Monetize.I.LevelStarted();
             current = d.create();
@@ -805,8 +858,12 @@ namespace RO
                 levelIntro = Intro.Level(Canvas.transform, d.title, level, lastHint, Save.Stars(d.id, level), BossView.IsGiant(level) ? BossView.For(level).name : null);
         }
 
+        Coroutine pendingResult;
+
         void StopCurrent()
         {
+            // oyundan çıkılınca gecikmeli sonuç ekranı artık açılmasın
+            if (pendingResult != null) { StopCoroutine(pendingResult); pendingResult = null; }
             if (current != null) current.Stop();
             current = null;
             if (hudRoot) Destroy(hudRoot.gameObject);
@@ -896,9 +953,13 @@ namespace RO
 
         public void Win(string id, int level, int total, string title, string text, int reward, int stars = 3)
         {
+            if (pendingResult != null || resultRoot != null) return;   // aynı bölüm iki kez ödül vermesin
             stars = Mathf.Clamp(stars, 1, 3);
+            int before = Save.Stars(id, level);
             bool first = Save.Complete(id, level, stars);
-            int r = (first ? reward : 10) + (stars - 1) * 5;
+            // ilk kazanış ilerledikçe artar (30. bölüm ≈ 1.9 kat); tekrarda yeni kazanılan her yıldız yarım ödül
+            int scaled = Mathf.RoundToInt(reward * (1 + 0.03f * level));
+            int r = first ? scaled + (stars - 1) * 5 : 15 + 5 * stars + Mathf.Max(0, stars - before) * scaled / 2;
             // boss bölümü (her dünyanın 10. bölümü): üç kat altın
             bool bossLevel = BossView.IsGiant(level);
             if (bossLevel) { r *= BossView.RewardMul; text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
@@ -907,8 +968,10 @@ namespace RO
             Quests.Report(QuestSim.Kind.EarnStars, stars);
             if (bossLevel) Quests.Report(QuestSim.Kind.BeatBoss);
             Save.Coins += r;
-            StartCoroutine(Later(0.55f, () =>
+            if (pendingResult != null) StopCoroutine(pendingResult);
+            pendingResult = StartCoroutine(Later(0.55f, () =>
             {
+                pendingResult = null;
                 Sfx.Play("magic");
                 bool next = level + 1 < total;
                 if (!next) { title = "Hepsi bitti!"; text = "Bu oyunun " + total + " bölümünü de bitirdin. " + text; }
@@ -918,6 +981,8 @@ namespace RO
                     coins = r,
                     label = (Monetize.I.sim.NeedsAd ? "Reklam izle: +" : "Hediye: +") + r + " altın",
                 };
+                // ikiye katlama yalnızca ilk kazanışta: tekrar oynamada sonsuz reklam döngüsü olmasın
+                if (!first) offer = null;
                 ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars, offer);
             }));
         }
@@ -927,8 +992,11 @@ namespace RO
             Sfx.Play("hurt");
             Haptics.Buzz();
             Shake(0.8f);
-            StartCoroutine(Later(0.7f, () =>
+            // aynı anda kazanç ve kayıp gelirse ilk gelen kazanır
+            if (pendingResult != null || resultRoot != null) return;
+            pendingResult = StartCoroutine(Later(0.7f, () =>
             {
+                pendingResult = null;
                 RewardOffer offer = null;
                 if (current is IRevivable rv && rv.CanRevive)
                     offer = new RewardOffer
@@ -1006,10 +1074,13 @@ namespace RO
             // isteğe bağlı ödül: reklam izle (destekçiye reklamsız) → altını ikiye katla ya da kaldığın yerden devam
             if (offer != null)
             {
+                var owner = current;
                 Button ad = null;
                 ad = UI.Btn(panel.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), offer.label, 44, UI.Ink, () =>
                     Monetize.I.Offer(offer.kind, offer.coins, coins =>
                     {
+                        // reklam sürerken oyuncu başka ekrana geçtiyse altın kayıtlı kalır ama ekrana dokunulmaz
+                        if (current != owner || !m) return;
                         if (ad) Destroy(ad.gameObject);
                         if (coins > 0) { Sfx.Play("coin"); m.text = msg.Replace("+" + offer.coins + " altın", "+" + (offer.coins + coins) + " altın"); }
                         offer.granted?.Invoke(coins);

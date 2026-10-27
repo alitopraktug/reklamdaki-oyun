@@ -319,13 +319,13 @@ namespace RO.Sort
         void Undo()
         {
             if (pour != null || sim.Solved) return;
-            if (sim.Undo()) { sel = -1; foreach (var v in views) { v.cork.enabled = false; v.corkT = -1; } MarkComplete(); UpdateHud(); }
+            if (sim.Undo()) { sel = -1; hint = (-1, -1); foreach (var v in views) { v.cork.enabled = false; v.corkT = -1; } MarkComplete(); UpdateHud(); }
         }
 
         void AddTube()
         {
             if (pour != null || sim.Solved) return;
-            if (sim.AddTube()) { sel = -1; Rebuild(); MarkComplete(); UpdateHud(); Sfx.Play("magic", 0.5f, 1.4f); }
+            if (sim.AddTube()) { sel = -1; hint = (-1, -1); Rebuild(); MarkComplete(); UpdateHud(); Sfx.Play("magic", 0.5f, 1.4f); }
         }
 
         void ShowHint()

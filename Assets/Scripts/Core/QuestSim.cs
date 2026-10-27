@@ -27,7 +27,8 @@ namespace RO
         /// Gün değiştiyse yeni görevler, ilerleme sıfır.
         public void Roll(int today)
         {
-            if (today != day) { day = today; Array.Clear(progress, 0, 3); claimed = 0; }
+            // yalnızca ileri giden gün yeniler (saat geri alınınca ödüller tekrar açılmasın)
+            if (today > day) { day = today; Array.Clear(progress, 0, 3); claimed = 0; }
             quests = For(today);
         }
 
@@ -40,10 +41,10 @@ namespace RO
             {
                 Q(Kind.WinGame, 2, GameIn[g1] + " 2 bölüm kazan", Games[g1]),
                 Q(Kind.WinGame, 2, GameIn[g2] + " 2 bölüm kazan", Games[g2]),
-                Q(Kind.WinLevels, 4, "Herhangi oyunda 4 bölüm kazan"),
+                Q(Kind.WinLevels, 4, "Herhangi bir oyunda 4 bölüm kazan"),
                 Q(Kind.EarnStars, 6, "6 yıldız topla"),
                 Q(Kind.WinRace, 2, "Araba Dünyası'nda 2 yarış kazan"),
-                Q(Kind.Collect, 1, "Kasabandan altın topla"),
+                Q(Kind.Collect, 1, "Kasabam'dan altın topla"),
                 Q(Kind.PlayParty, 1, "Arkadaşlarınla 1 parti oyunu oyna"),
                 Q(Kind.BeatBoss, 1, "Bir boss yen"),
             };

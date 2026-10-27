@@ -77,8 +77,8 @@ namespace RO.Run
             shadow.transform.localScale = new Vector3(7f, 3f, 1);
             boss = new BossView(bossRoot, sim.level, 6.5f, 2.3f);
             bossSr = boss.body;
-            float pillY = BossView.IsGiant(sim.level) ? 6.8f : 5.4f;
-            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, pillY, -0.2f), Art.Hex("#B8322B"), 0.75f, out bossLabel);
+            // ad ve can: boss'un ayaklarının önünde, yolda (üst çubuğa ve gövdeye binmez)
+            bossPill = RoadKit.Pill(bossRoot, new Vector3(0, 0.6f, -1.2f), Art.Hex("#B8322B"), 0.45f, out bossLabel);
 
 
             armyRoot = new GameObject("army").transform;

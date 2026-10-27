@@ -49,8 +49,8 @@ namespace RO.Cars
             new CarDef { name = "Sokak",  price = 400,  speed = .42f, accel = .42f, grip = .45f, color = "#3EA6FF" },
             new CarDef { name = "Spor",   price = 1200, speed = .55f, accel = .55f, grip = .55f, color = "#FF5A4E" },
             new CarDef { name = "Kas",    price = 2500, speed = .66f, accel = .70f, grip = .48f, color = "#9B5BFF" },
-            new CarDef { name = "Süper",  price = 5000, speed = .78f, accel = .72f, grip = .68f, color = "#33D17A" },
-            new CarDef { name = "Efsane", price = 9000, speed = .90f, accel = .85f, grip = .80f, color = "#F2F2F2" },
+            new CarDef { name = "Süper",  price = 7000, speed = .78f, accel = .72f, grip = .68f, color = "#33D17A" },
+            new CarDef { name = "Efsane", price = 14000, speed = .90f, accel = .85f, grip = .80f, color = "#F2F2F2" },
         };
 
         public static readonly string[] Paints = { "#FFC83A", "#FF5A4E", "#3EA6FF", "#33D17A", "#9B5BFF", "#FF7AC8", "#1E2233", "#F2F2F2", "#FF8A2B", "#2EE6D6" };
@@ -60,21 +60,21 @@ namespace RO.Cars
 
         public static readonly EventDef[] Events =
         {
-            E(0,  0, "İlk Tur",          Mode.Sprint, .05f, 40),
-            E(1,  0, "Işıklar Yandı",    Mode.Drag,   .10f, 50),
-            E(2,  0, "Altın Sokak",      Mode.Coins,  .10f, 50),
-            E(3,  0, "Dar Park",         Mode.Park,   .15f, 60),
-            E(4,  0, "İlk Kaçış",        Mode.Chase,  .20f, 80),
-            E(5,  1, "Kum Fırtınası",    Mode.Sprint, .35f, 90),
-            E(6,  1, "Otoban Drag",      Mode.Drag,   .40f, 100),
-            E(7,  1, "Serap Altınları",  Mode.Coins,  .40f, 100),
-            E(8,  1, "Benzinlik Park",   Mode.Park,   .45f, 110),
-            E(9,  1, "Çöl Takibi",       Mode.Chase,  .50f, 150),
-            E(10, 2, "Viraj Yarışı",     Mode.Sprint, .65f, 160),
-            E(11, 2, "Dağ Drag",         Mode.Drag,   .70f, 170),
-            E(12, 2, "Zirve Altınları",  Mode.Coins,  .70f, 170),
-            E(13, 2, "Uçurum Park",      Mode.Park,   .80f, 190),
-            E(14, 2, "Büyük Kaçış",      Mode.Chase,  .90f, 260),
+            E(0,  0, "İlk Tur",          Mode.Sprint, .05f, 80),
+            E(1,  0, "Işıklar Yandı",    Mode.Drag,   .10f, 100),
+            E(2,  0, "Altın Sokak",      Mode.Coins,  .10f, 100),
+            E(3,  0, "Dar Park",         Mode.Park,   .15f, 120),
+            E(4,  0, "İlk Kaçış",        Mode.Chase,  .20f, 160),
+            E(5,  1, "Kum Fırtınası",    Mode.Sprint, .35f, 180),
+            E(6,  1, "Otoban Drag",      Mode.Drag,   .40f, 200),
+            E(7,  1, "Serap Altınları",  Mode.Coins,  .40f, 200),
+            E(8,  1, "Benzinlik Park",   Mode.Park,   .45f, 220),
+            E(9,  1, "Çöl Takibi",       Mode.Chase,  .50f, 300),
+            E(10, 2, "Viraj Yarışı",     Mode.Sprint, .65f, 320),
+            E(11, 2, "Dağda Drag",         Mode.Drag,   .70f, 340),
+            E(12, 2, "Zirve Altınları",  Mode.Coins,  .70f, 340),
+            E(13, 2, "Uçurumda Park",      Mode.Park,   .80f, 380),
+            E(14, 2, "Büyük Kaçış",      Mode.Chase,  .90f, 520),
         };
 
         public int owned = 1;            // bit maskesi: hangi arabalar alındı (Minik baştan)
@@ -96,6 +96,9 @@ namespace RO.Cars
 
         /// Her bölgenin son yarışı boss yarışıdır (Polis Kaçışı); ödülü en büyüktür.
         public static bool IsBoss(int e) => e % 5 == 4;
+
+        public static readonly int[] DistrictBonus = { 300, 600, 1000 };
+        public bool DistrictDone(int d) => Events.Where(x => x.district == d).All(x => stars[x.id] > 0);
 
         public bool Owns(int c) => (owned & (1 << c)) != 0;
         public int TotalStars => stars.Sum();
@@ -152,7 +155,12 @@ namespace RO.Cars
             int before = stars[e];
             int reward = Events[e].reward;
             int got = s > before ? reward * (s - before) / 3 : 0;
-            if (s > 0) got += 10 + reward / 10;
+            if (s > 0) got += 15 + reward / 6;
+            // bölgenin bütün yarışlarını ilk kez yıldızla bitirince bölge ödülü
+            int d = Events[e].district;
+            bool doneBefore = DistrictDone(d);
+            stars[e] = Math.Max(before, s);
+            if (!doneBefore && DistrictDone(d)) got += DistrictBonus[d];
             stars[e] = Math.Max(before, s);
             coins += got;
             return got;

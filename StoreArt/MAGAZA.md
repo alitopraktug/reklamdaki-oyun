@@ -3,7 +3,7 @@
 ## Ad ve alt başlık
 - **Uygulama adı** (en fazla 30 karakter): `Reklamdaki Oyun`
 - **Alt başlık** (App Store, en fazla 30 karakter): `Reklamdaki oyunlar, gerçekten`
-- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki o oyunlar gerçekten burada! Tek başına ya da 2–4 kişi aynı telefonda.`
+- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki oyunlar gerçekten burada! Bosslar, araba yarışı, 2–4 kişilik parti.`
 
 ## Uzun açıklama
 Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları biliyorsun. Pimi çekip altını kurtarmak, kapılardan geçip orduyu büyütmek, renkli suları tüplere ayırmak…
@@ -17,6 +17,10 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 • **Renkli Su:** Suları dök, her tüpte tek renk kalsın.
 • **Arı Kalkanı:** Tek bir çizgi çiz, kahramanı arılardan koru.
 
+👑 **15 boss:** Her dünyanın sonunda bir boss seni bekler. Yen, 3 kat altın kazan, boss koleksiyonunu tamamla.
+
+🏎️ **Araba Dünyası:** 15 yarışlık kariyer, 5 yarış türü: Sprint, Drag, Polis Kaçışı, Altın Yolu, Park Ustası. Kazandığın altınla yeni arabalar al, motoru geliştir, boyasını seç.
+
 🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir; her gün hediye sandığı seni bekler.
 
 🎉 **Parti Modu:** 2–4 kişi aynı telefonda: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
@@ -29,9 +33,10 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 ✅ İstersen tek seferlik "Reklamsız + Destek" ile ödülleri reklam izlemeden al
 ✅ İlerlemen iCloud ile cihazların arasında eşitlenir
 ✅ Her 10 bölümde yeni dünya: çayır, çöl, mantar diyarı
+✅ Her gün yeni ödüller: 7 günlük giriş serisi, 3 günlük görev, yıldız sandıkları
 
 ## Anahtar kelimeler (App Store, en fazla 100 karakter, virgülle)
-`pim çek,ordu,koşu,su ayırma,arı,bulmaca,parti,iki kişilik,kasaba,reklam,zeka,eğlence,mini oyun`
+`pim çek,ordu koşusu,su ayırma,araba,yarış,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun`
 
 ## Kategori ve yaş
 - **Kategori:** Oyunlar → Bulmaca (ikincil: Gündelik / Casual)

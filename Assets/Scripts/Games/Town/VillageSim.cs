@@ -23,7 +23,7 @@ namespace RO.Town
     public class VillageSim
     {
         public const int MaxLevel = 5;
-        public const float BaseStorageHours = 4, StoragePerLevel = 2;
+        public const float BaseStorageHours = 8, StoragePerLevel = 1;
 
         public static readonly Building[] Buildings =
         {
@@ -33,8 +33,8 @@ namespace RO.Town
             new Building { id = 3, name = "Saat Kulesi",  effect = Effect.Storage,   baseCost = 150, stars = 10, color = "#8E7CC3", desc = "Altın daha uzun birikir: seviye başına +2 saat." },
             new Building { id = 4, name = "Değirmen",     effect = Effect.Coins,     baseCost = 220, stars = 15, rate = 32, color = "#C9A05A", desc = "Un öğütür, bol altın getirir." },
             new Building { id = 5, name = "Pazar",        effect = Effect.Market,    baseCost = 300, stars = 22, color = "#E05FA0", desc = "Tezgahlar kurulur: bütün üretim +%10." },
-            new Building { id = 6, name = "Maden",        effect = Effect.Coins,     baseCost = 420, stars = 32, rate = 50, color = "#6F7A8A", desc = "Yerin altından altın çıkar." },
-            new Building { id = 7, name = "Altın Çeşme",  effect = Effect.Coins,     baseCost = 800, stars = 50, rate = 80, color = "#F2C230", desc = "Kasabanın gözbebeği: en çok altın." },
+            new Building { id = 6, name = "Maden",        effect = Effect.Coins,     baseCost = 420, stars = 32, rate = 35, color = "#6F7A8A", desc = "Yerin altından altın çıkar." },
+            new Building { id = 7, name = "Altın Çeşme",  effect = Effect.Coins,     baseCost = 800, stars = 50, rate = 45, color = "#F2C230", desc = "Kasabanın gözbebeği: en çok altın." },
         };
 
         /// Kasaba seviyesi bu eşiklere gelince bir kerelik ödül.
@@ -65,7 +65,7 @@ namespace RO.Town
         {
             int l = levels[id];
             if (l >= MaxLevel) return -1;
-            return (int)Math.Round(Buildings[id].baseCost * Math.Pow(1.75, l) / 5.0) * 5;
+            return (int)Math.Round(Buildings[id].baseCost * Math.Pow(1.9, l) / 5.0) * 5;
         }
 
         public float Multiplier => 1f + 0.05f * Residents + 0.10f * levels[5];
@@ -120,7 +120,7 @@ namespace RO.Town
             return true;
         }
 
-        public bool ChestReady(int today) => chestDay != today;
+        public bool ChestReady(int today) => today > chestDay;   // saat geri alınınca yeniden açılmasın
         public int ChestReward => 30 + 12 * TownLevel;
 
         public int OpenChest(int today)

@@ -5,7 +5,9 @@ namespace RO
     /// Her oyunun yıldız sandığı: her 15 yıldızda bir sandık (100 altın). Açılan sandık sayısı buluta gider.
     public static class StarChest
     {
-        public const int Every = 15, Reward = 100;
+        public const int Every = 15;
+        /// Sandıklar giderek büyür: 100, 150, 200 ...
+        public static int RewardFor(int index) => 100 + 50 * index;
         public static int Earned(int stars) => stars / Every;
         public static bool Ready(int stars, int opened) => Earned(stars) > opened;
         /// Sonraki sandığa kalan yıldızın çubuğu (0..1).
@@ -27,7 +29,8 @@ namespace RO
             this.lastClaim = lastClaim;
         }
 
-        public bool Ready(int today) => lastClaim != today;
+        // saat geri alınırsa ödül yeniden açılmasın
+        public bool Ready(int today) => today > lastClaim;
 
         /// Dün alınmadıysa seri koptu (ilk kez oynayan için kopmuş sayılmaz).
         public bool Broken(int today) => lastClaim >= 0 && today > lastClaim + 1;

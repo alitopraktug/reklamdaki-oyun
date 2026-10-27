@@ -201,7 +201,7 @@ namespace RO.Cars
             if (z >= length || r.z >= length)
             {
                 bool win = z >= length && z >= r.z;
-                End(win ? (perfect >= 3 ? 3 : 2) : 0, win ? "Drag'i kazandın! " + perfect + " süper vites." : "Rakip önce bitirdi. Vitesleri yeşilde at.");
+                End(win ? (perfect >= 3 ? 3 : 2) : 0, win ? "Drag'i kazandın! " + perfect + " süper vites." : "Rakip senden önce bitirdi. Vitesleri yeşilde at.");
             }
         }
 

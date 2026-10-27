@@ -45,6 +45,7 @@ namespace RO.Cars
 
         void ShowHub()
         {
+            CancelInvoke(nameof(ShowResult));   // önceki yarışın gecikmeli sonucu yeni ekrana düşmesin
             race = null;
             if (root) Destroy(root.gameObject);
             App.I.SetBackground(Art.Hex("#2B2F5E"), Art.Hex("#0E1030"));
@@ -204,7 +205,12 @@ namespace RO.Cars
                     Sfx.Play(own ? "select" : "magic"); if (!own) { Toast.Show(def.name + " senin!"); Confetti.Burst(App.I.Canvas.transform, 60); }
                     Persist(); RefreshPage();
                 }, false);
-                var im = UI.Img(b.transform, Party.CarGame.CarSprite(CarColor(c)), own ? Color.white : new Color(.3f, .3f, .4f, 1), "car");
+                var im = UI.Img(b.transform, Party.CarGame.CarSprite(CarColor(c)), own ? Color.white : new Color(1, 1, 1, .55f), "car");
+                if (!own)
+                {
+                    var lk = UI.Img(b.transform, Art.Tile("lock_yellow"), Color.white, "lock");
+                    lk.rectTransform.At(.5f, .5f, .5f, .5f, 0, 10, 64, 64);
+                }
                 im.preserveAspect = true;
                 im.rectTransform.Fill(0, 0, 1, 1, 90, 80, 90, 50);
                 im.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
@@ -232,7 +238,7 @@ namespace RO.Cars
                     pip.rectTransform.At(1, .5f, 1, .5f, -310 - (GarageSim.MaxPart - 1 - k) * 34, 30, 26, 26);
                 }
                 int cost = g.PartCost(pt);
-                var up = UI.Btn(row.transform, Art.Ui(cost < 0 ? "Grey" : g.coins >= cost ? "Green" : "Grey", "button_rectangle_depth_gradient"), cost < 0 ? "Tam" : cost + "", 38, UI.Ink, () =>
+                var up = UI.Btn(row.transform, Art.Ui(cost < 0 ? "Grey" : g.coins >= cost ? "Green" : "Grey", "button_rectangle_depth_gradient"), cost < 0 ? "Tam" : cost + " altın", 34, UI.Ink, () =>
                 {
                     string err = g.Upgrade(pp);
                     if (err != null) { Toast.Show(err); Sfx.Play("bump", .5f); return; }
@@ -293,6 +299,7 @@ namespace RO.Cars
         void StartRace(EventDef e)
         {
             current = e;
+            CancelInvoke(nameof(ShowResult));
             if (root) Destroy(root.gameObject);
             dashes.Clear(); pool.Clear(); rivalImgs.Clear(); deco.Clear(); speedLines.Clear(); resultShown = false;
             race = new RaceSim(e, g, Random.Range(1, int.MaxValue));
@@ -627,7 +634,8 @@ namespace RO.Cars
             var panel = UI.Panel(resultRoot, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
             ((RectTransform)panel.transform.parent).At(.5f, .5f, .5f, .5f, 0, 0, 900, 860);
             panel.transform.parent.gameObject.AddComponent<Pop>();
-            for (int i = 0; i < 3; i++)
+            // kaybedince yıldız gösterme (boş yıldızlar "0 yıldız aldın" gibi okunuyor)
+            for (int i = 0; i < (race.stars > 0 ? 3 : 0); i++)
             {
                 var s = UI.Img(panel.transform, Art.Ui("Yellow", i < race.stars ? "star" : "star_outline_depth"), Color.white, "star");
                 float size = i == 1 ? 220 : 170;
@@ -639,7 +647,8 @@ namespace RO.Cars
             t.rectTransform.Fill(0, 1, 1, 1, 30, -320, 30, 180);
             string hint = win ? "" : "\n" + LoseHint();
             var m = UI.Txt(panel.transform, race.result + (got > 0 ? "\n+" + got + " altın" : "") + hint, 40, Color.white, TextAnchor.UpperCenter, false);
-            m.rectTransform.Fill(0, 1, 1, 1, 60, -560, 60, 340);
+            m.rectTransform.Fill(0, 1, 1, 1, 50, -650, 50, 330);
+            m.resizeTextForBestFit = true; m.resizeTextMinSize = 28; m.resizeTextMaxSize = 40;
             var row = UI.Node(panel.transform, "b").Fill(0, 0, 1, 0, 60, 70, 60, -170);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = 30; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;

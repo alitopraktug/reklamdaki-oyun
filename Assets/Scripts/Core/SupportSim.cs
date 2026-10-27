@@ -18,7 +18,7 @@ namespace RO
     public class SupportSim
     {
         public const string ProductId = "com.reklamdakioyun.app.destek";
-        public const int BonusCoins = 50, BonusPerDay = 5, ThanksCoins = 300;
+        public const int BonusCoins = 80, BonusPerDay = 4, ThanksCoins = 300;
 
         public bool supporter, thanked;
         public Consent consent;
@@ -43,7 +43,7 @@ namespace RO
         /// Ödül için reklam izlemek gerekiyor mu?
         public bool NeedsAd => !supporter;
 
-        public int BonusLeft(int today) => today != bonusDay ? BonusPerDay : Math.Max(0, BonusPerDay - bonusUsed);
+        public int BonusLeft(int today) => today > bonusDay ? BonusPerDay : Math.Max(0, BonusPerDay - bonusUsed);
 
         /// Ödül düğmesi gösterilsin mi? Destekçi için her zaman (reklamsız). Diğerleri için reklam ağı bu cihazda
         /// kuruluysa ve ya reklam hazırsa ya da izin henüz sorulmadıysa (dokununca önce izin ekranı açılır).
@@ -76,7 +76,7 @@ namespace RO
                 case Reward.DoubleCoins: doubleUsed = true; return Math.Max(0, winReward);
                 case Reward.Streak: return 0;
                 default:
-                    if (today != bonusDay) { bonusDay = today; bonusUsed = 0; }
+                    if (today > bonusDay) { bonusDay = today; bonusUsed = 0; }
                     bonusUsed++;
                     return BonusCoins;
             }

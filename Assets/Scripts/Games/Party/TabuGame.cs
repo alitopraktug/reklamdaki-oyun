@@ -133,7 +133,7 @@ namespace RO.Party
                     var card = UI.Panel(page, "card", Color.white, Art.Hex("#E9ECF8"), Art.Hex("#1B1446"), 18);
                     cardRt = (RectTransform)card.transform.parent;
                     cardRt.Fill(0, .24f, 1, 1, 20, 0, 20, 10);
-                    var head = UI.Img(card.transform, Art.RoundRect("tabuhead", 128, 96, 40, Color.white, Color.white, Color.clear, 0), tc, "head");
+                    var head = UI.Img(card.transform, Art.RoundRect("tabuhead", 128, 96, 40, Color.white, Color.white, Color.white, 6), Color.Lerp(tc, Color.black, .18f), "head");
                     head.rectTransform.Fill(0, 1, 1, 1, 18, -250, 18, -18);
                     word = UI.Stroke(UI.Txt(head.transform, "", 84, Color.white), new Color(0, 0, 0, .3f), 4);
                     word.rectTransform.Fill(0, 0, 1, 1, 20, 10, 20, 10);

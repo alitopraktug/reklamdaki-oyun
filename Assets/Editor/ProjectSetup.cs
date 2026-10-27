@@ -23,7 +23,8 @@ public static class ProjectSetup
         PlayerSettings.defaultScreenWidth = 540;
         PlayerSettings.defaultScreenHeight = 1170;
         PlayerSettings.resizableWindow = true;
-        PlayerSettings.runInBackground = true;
+        // telefonda arka planda çalışmasın (pil, mağaza incelemesi); masaüstü sürümü etkilenmez
+        PlayerSettings.runInBackground = false;
         PlayerSettings.SplashScreen.showUnityLogo = false;
         PlayerSettings.SplashScreen.backgroundColor = new Color32(22, 36, 122, 255);
         if (PlayerSettings.bundleVersion == "0.1" || PlayerSettings.bundleVersion == "1.0") PlayerSettings.bundleVersion = "1.0.0";
@@ -48,7 +49,8 @@ public static class ProjectSetup
             ti.mipmapEnabled = false;
             ti.alphaIsTransparency = true;
             ti.filterMode = FilterMode.Bilinear;
-            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            // sıkıştırılmış (telefonda ASTC/ETC2): indirme boyutu ~8 kat küçülür, Kenney çizimlerinde fark görünmez
+            ti.textureCompression = TextureImporterCompression.CompressedHQ;
             var s = new TextureImporterSettings();
             ti.ReadTextureSettings(s);
             s.spriteMeshType = SpriteMeshType.FullRect;
