@@ -32,6 +32,10 @@ public static class IosAdsPostProcess
         var plist = new PlistDocument();
         plist.ReadFromFile(plistPath);
         plist.root.SetString("NSUserTrackingUsageDescription", TrackingText);
+        // paylaşım menüsünde "Görseli kaydet" seçilirse bu açıklama olmadan uygulama çöker
+        plist.root.SetString("NSPhotoLibraryAddUsageDescription", "Sonuç kartını fotoğraflarına kaydetmek için.");
+        // yalnızca standart HTTPS: ihracat şifreleme beyanı gerekmez
+        plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
         var items = plist.root["SKAdNetworkItems"] as PlistElementArray ?? plist.root.CreateArray("SKAdNetworkItems");
         foreach (var id in SkAdNetworks)
         {

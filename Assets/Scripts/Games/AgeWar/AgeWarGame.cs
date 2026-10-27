@@ -86,7 +86,15 @@ namespace RO.War
             hud = App.I.ShowHud("Çağlar Boyu Savaş · " + (lvl + 1), boss ? "BOSS SAVAŞI · üssü yık, çağ atla." : "Asker gönder, tecrübe topla, çağ atla.");
             root = new GameObject("WarWorld").transform;
             root.SetParent(App.I.World, false);
-            ShowChooser(boss);
+            // ilk savaş öğretici: seçim sorulmaz, kısa savaş başlar. Sonrakilerde seçim, giriş kartı kapanınca gelir
+            if (lvl == 0) StartWar(false);
+            else StartCoroutine(ChooserAfterIntro(boss));
+        }
+
+        System.Collections.IEnumerator ChooserAfterIntro(bool boss)
+        {
+            while (App.I.IntroShowing) yield return null;
+            if (sim == null) ShowChooser(boss);
         }
 
         /// Savaş başında: kısa savaş (birkaç dakika) ya da uzun savaş (4 çağın hepsi, 10-15 dakika). Son seçim hatırlanır.

@@ -66,6 +66,12 @@ namespace RO
                 ConsentPanel.Show(canvas, null);
             });
             UI.Size(ads, 140);
+            // mağazalar uygulama içinden de gizlilik politikasına ulaşılmasını ister
+            if (ConsentPanel.PrivacyUrl.Length > 0)
+            {
+                var priv = UI.Btn(list, Art.Ui("Grey", "button_rectangle_depth_gradient"), "Gizlilik politikası", 46, UI.Ink, () => Application.OpenURL(ConsentPanel.PrivacyUrl));
+                UI.Size(priv, 120);
+            }
 
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var save = UI.Txt(list, cloudOn ? "İlerlemen " + CloudSync.I.store.Name + " ile cihazların arasında eşitlenir." : "İlerlemen bu cihazda saklanır.", 34, UI.Soft, TextAnchor.MiddleCenter, false);

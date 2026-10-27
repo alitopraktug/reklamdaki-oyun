@@ -68,6 +68,7 @@ namespace RO
         RectTransform menu, menuContent, hudRoot, resultRoot;
         Fader fader;
         GameObject levelIntro;
+        public bool IntroShowing => levelIntro != null;
         string lastHint = "";
         IMiniGame current;
         GameDef curDef;
@@ -1003,7 +1004,7 @@ namespace RO
                         label = Monetize.I.sim.NeedsAd ? "Reklam izle, devam et" : "Kaldığın yerden devam",
                         granted = _ =>
                         {
-                            if (resultRoot) Destroy(resultRoot.gameObject);
+                            if (resultRoot) { Destroy(resultRoot.gameObject); resultRoot = null; }
                             if (current is IRevivable r2 && r2.CanRevive) { r2.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
                         },
                     };
@@ -1017,7 +1018,7 @@ namespace RO
                         Save.Coins -= cost;
                         goldRevives++;
                         Sfx.Play("coin");
-                        if (resultRoot) Destroy(resultRoot.gameObject);
+                        if (resultRoot) { Destroy(resultRoot.gameObject); resultRoot = null; }
                         if (current is IRevivable r3 && r3.CanRevive) { r3.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
                         return true;
                     };
@@ -1084,7 +1085,7 @@ namespace RO
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Tekrar", 48, Color.white, Restart);
             if (share != null)
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Paylaş", 48, Color.white, share);
-            UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { Destroy(resultRoot.gameObject); onGo(); });
+            UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { if (resultRoot) Destroy(resultRoot.gameObject); resultRoot = null; onGo(); });
 
             // isteğe bağlı ödül: reklam izle (destekçiye reklamsız) → altını ikiye katla ya da kaldığın yerden devam
             if (offer != null)

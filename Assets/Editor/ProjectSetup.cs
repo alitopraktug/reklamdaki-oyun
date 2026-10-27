@@ -29,6 +29,7 @@ public static class ProjectSetup
         PlayerSettings.SplashScreen.backgroundColor = new Color32(22, 36, 122, 255);
         if (PlayerSettings.bundleVersion == "0.1" || PlayerSettings.bundleVersion == "1.0") PlayerSettings.bundleVersion = "1.0.0";
 
+        StoreSettings();
         FixImports();
         SetIcons();
         BuildScene();
@@ -115,6 +116,49 @@ public static class ProjectSetup
         new GameObject("App").AddComponent<RO.App>();
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+    }
+
+    /// Mağaza şartları: Google Play 64-bit (IL2CPP + ARM64) ve güncel hedef API; iOS ilk sürüm yalnızca iPhone.
+    static void StoreSettings()
+    {
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
+        PlayerSettings.Android.forceInternetPermission = true;   // reklam ve bulut
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+        PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;
+        if (string.IsNullOrEmpty(PlayerSettings.iOS.buildNumber)) PlayerSettings.iOS.buildNumber = "1";
+        if (PlayerSettings.Android.bundleVersionCode < 1) PlayerSettings.Android.bundleVersionCode = 1;
+    }
+
+    /// Google Play sürümü (AAB): -executeMethod ProjectSetup.BuildAndroid
+    /// İmza: RO_KS_PATH (keystore dosyası), RO_KS_ALIAS, RO_KS_PASS ortam değişkenleri. Sürüm kodu her derlemede 1 artar.
+    public static void BuildAndroid()
+    {
+        StoreSettings();
+        string ks = System.Environment.GetEnvironmentVariable("RO_KS_PATH"), pass = System.Environment.GetEnvironmentVariable("RO_KS_PASS");
+        if (!string.IsNullOrEmpty(ks) && !string.IsNullOrEmpty(pass))
+        {
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = ks;
+            PlayerSettings.Android.keystorePass = pass;
+            PlayerSettings.Android.keyaliasName = System.Environment.GetEnvironmentVariable("RO_KS_ALIAS") ?? "upload";
+            PlayerSettings.Android.keyaliasPass = pass;
+        }
+        else Debug.LogWarning("BUILD imzasız (RO_KS_PATH/RO_KS_PASS yok): yalnızca test için");
+        PlayerSettings.Android.bundleVersionCode++;
+        EditorUserBuildSettings.buildAppBundle = true;
+        Directory.CreateDirectory("Builds/Android");
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = "Builds/Android/ReklamdakiOyun-" + PlayerSettings.bundleVersion + "-" + PlayerSettings.Android.bundleVersionCode + ".aab",
+            target = BuildTarget.Android,
+            options = BuildOptions.None
+        });
+        Debug.Log("BUILD " + r.summary.result + " errors=" + r.summary.totalErrors);
+        if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
     }
 
     /// Test için Windows sürümü: -executeMethod ProjectSetup.BuildWindows
