@@ -112,7 +112,11 @@ namespace RO
             BuildMenu();
             ShowMenuNow();
             // ilk açılışta rehber, logo ekranının altında hazır bekler
-            if (!Settings.GuideSeen) Guide.Show(Canvas.transform);
+            // ilk açılış: rehberin "Başla!" düğmesi menüye değil doğrudan Pim Çek 1'e götürür
+            if (!Settings.GuideSeen) Guide.Show(Canvas.transform, () =>
+            {
+                if (Save.Progress("pin") == 0) StartGame(Games.Find(g => g.id == "pin"), 0);
+            });
             Intro.Splash(Canvas.transform);
         }
 
