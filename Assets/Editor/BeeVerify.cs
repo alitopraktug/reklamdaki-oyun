@@ -26,6 +26,35 @@ public static class BeeVerify
             if (!ok) bad++;
             sb.AppendLine($"VERIFY bee {l + 1}: dome wins {domeWins}/3 (ink {inkFrac:P0}), stray line wins {badWins}/3 {(ok ? "OK" : "FAIL")}");
         }
+        // çoklu çizgi: iki yarım kubbe (iki ayrı çizgi) de korur; Sil mürekkebi geri verir
+        {
+            int wins = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var L = BeeLevels.All[0];
+                var sim = new BeeSim(0, L, seed * 131);
+                bool won = false; sim.Won += () => won = true;
+                sim.AddPoint(new Vector2(5, 5)); sim.AddPoint(new Vector2(40, 5));
+                sim.ClearInk();
+                bool cleared = sim.inkUsed == 0 && !sim.HasLine;
+                for (int half = 0; half < 2; half++)
+                {
+                    for (int i = 0; i <= 20; i++)
+                    {
+                        float a = Mathf.PI * (half * 20 + i) / 40f;
+                        sim.AddPoint(new Vector2(L.hero.x + 62 * Mathf.Cos(a), L.hero.y - 62 * Mathf.Sin(a)));
+                    }
+                    sim.BreakStroke();
+                }
+                bool two = sim.strokes.Count >= 2 && sim.state == BeeState.Draw;
+                sim.StartDefense();
+                for (int i = 0; i < 60 * 12 && sim.state != BeeState.End; i++) sim.Step(1f / 60f);
+                if (won && cleared && two) wins++;
+            }
+            bool ok = wins == 3;
+            if (!ok) bad++;
+            sb.AppendLine($"VERIFY bee multi-line: two strokes win {wins}/3, clear refunds ink {(ok ? "OK" : "FAIL")}");
+        }
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
         if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);

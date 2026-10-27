@@ -16,6 +16,21 @@ namespace RO.Bee
         Vector2 org;
         bool drawing;
         LineRenderer ink, inkHi, guide;
+        readonly List<(LineRenderer, LineRenderer)> inks = new List<(LineRenderer, LineRenderer)>();
+        RectTransform drawBar;
+
+        /// İlk çizgiden sonra: Sil (baştan çiz) ve Başla (arıları sal). Mürekkep kaldıkça yeni çizgi eklenebilir.
+        void ShowDrawButtons()
+        {
+            if (drawBar || sim.state != BeeState.Draw || !sim.HasLine) return;
+            drawBar = UI.Node(hud.root, "drawBar");
+            drawBar.At(.5f, 0, .5f, 0, 0, 170, 760, 130);
+            var hl = drawBar.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hl.spacing = 30; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            UI.Btn(drawBar, Art.Ui("Grey", "button_rectangle_depth_gradient"), "Sil", 48, UI.Ink, () => { sim.ClearInk(); Destroy(drawBar.gameObject); });
+            UI.Btn(drawBar, Art.Ui("Green", "button_rectangle_depth_gradient"), "Başla", 48, UI.Ink, () => sim.StartDefense());
+            if (tip) tip.gameObject.SetActive(false);
+        }
         SpriteRenderer hero;
         readonly List<SpriteRenderer> bees = new List<SpriteRenderer>();
         readonly List<Transform> hives = new List<Transform>();
@@ -29,7 +44,7 @@ namespace RO.Bee
             sim = new BeeSim(level, BeeLevels.All[level], Random.Range(1, int.MaxValue));
             sim.Won += () => { Sfx.Play("jump-high", 0.7f); App.I.Win("bee", sim.level, BeeLevels.Count, "Kurtardın!", "Arılar kalkanı geçemedi.", 40, sim.Stars); };
             sim.Lost += msg => App.I.Lose(msg);
-            sim.Started += () => { if (tip) tip.gameObject.SetActive(false); if (guide) guide.enabled = false; Sfx.Play("magic", 0.5f, 1.3f); };
+            sim.Started += () => { if (drawBar) Destroy(drawBar.gameObject); if (tip) tip.gameObject.SetActive(false); if (guide) guide.enabled = false; Sfx.Play("magic", 0.5f, 1.3f); };
             sim.LineHit += p =>
             {
                 App.I.Fx.Burst(Wp(p), Art.Hex("#FFF2A8"), 3, k * 120, k * 6, -k * 300, 0.25f);
@@ -37,7 +52,7 @@ namespace RO.Bee
             };
 
             App.I.SetBackground(Theme.Get(level).sky, Color.Lerp(Theme.Get(level).sky, Color.white, 0.2f));
-            hud = App.I.ShowHud("Arı Kalkanı · Bölüm " + (level + 1), "Parmağınla tek bir çizgi çiz, kahramanı koru.");
+            hud = App.I.ShowHud("Arı Kalkanı · Bölüm " + (level + 1), "Çizgiler çiz, kahramanı koru. Hazır olunca Başla.");
             if (BossView.IsGiant(level)) boss = BossBadge.Show(hud, level);
             tip = App.I.ShowTip(hud, "Kahramanı korumak için çiz!");
             root = new GameObject("BeeWorld").transform;
@@ -185,7 +200,7 @@ namespace RO.Bee
                     sim.AddPoint(Lp(App.I.Cam.ScreenToWorldPoint(Input.mousePosition)));
                     if (sim.pts.Count != before && sim.pts.Count % 3 == 0) Sfx.Play("select", 0.12f, 1.6f + sim.inkUsed / sim.L.ink);
                 }
-                if (drawing && Input.GetMouseButtonUp(0)) { drawing = false; sim.StartDefense(); }
+                if (drawing && Input.GetMouseButtonUp(0)) { drawing = false; sim.BreakStroke(); ShowDrawButtons(); }
             }
 
             sim.Step(dt);
@@ -202,16 +217,26 @@ namespace RO.Bee
 
         void Render()
         {
-            // çizgi
-            int n = sim.pts.Count;
-            if (ink.positionCount != n)
+            // çizgiler: her çizgiye bir çift LineRenderer
+            while (inks.Count < sim.strokes.Count)
             {
-                ink.positionCount = inkHi.positionCount = n;
+                var a = inks.Count == 0 ? ink : Instantiate(ink, ink.transform.parent);
+                var b = inks.Count == 0 ? inkHi : Instantiate(inkHi, inkHi.transform.parent);
+                a.positionCount = b.positionCount = 0;
+                inks.Add((a, b));
+            }
+            for (int s = 0; s < inks.Count; s++)
+            {
+                var st = s < sim.strokes.Count ? sim.strokes[s] : null;
+                int n = st == null ? 0 : st.Count;
+                var (a, b) = inks[s];
+                if (a.positionCount == n) continue;
+                a.positionCount = b.positionCount = n;
                 for (int i = 0; i < n; i++)
                 {
-                    var p = Wp(sim.pts[i]);
-                    ink.SetPosition(i, p);
-                    inkHi.SetPosition(i, p + new Vector3(-1.2f * k, 1.2f * k, 0));
+                    var p = Wp(st[i]);
+                    a.SetPosition(i, p);
+                    b.SetPosition(i, p + new Vector3(-1.2f * k, 1.2f * k, 0));
                 }
             }
             if (guide && guide.enabled) guide.startColor = guide.endColor = new Color(1, 1, 1, 0.35f + Mathf.Sin(t * 4) * 0.25f);

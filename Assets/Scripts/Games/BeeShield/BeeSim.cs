@@ -25,7 +25,9 @@ namespace RO.Bee
 
         public readonly int level;
         public readonly BeeLevel L;
-        public readonly List<Vector2> pts = new List<Vector2>();
+        /// Çizgiler: oyuncu mürekkep bitene kadar birden çok çizgi çizebilir; pts şu an çizilen çizgidir.
+        public readonly List<List<Vector2>> strokes = new List<List<Vector2>> { new List<Vector2>() };
+        public List<Vector2> pts => strokes[strokes.Count - 1];
         public readonly List<Bee> bees = new List<Bee>();
         public readonly List<Rect> solids = new List<Rect>();
         public float inkUsed, timer, t;
@@ -73,10 +75,29 @@ namespace RO.Bee
             pts.Add(p);
         }
 
+        /// Parmak kalktı: sonraki dokunuş yeni bir çizgi başlatır.
+        public void BreakStroke()
+        {
+            if (state != BeeState.Draw) return;
+            if (pts.Count < 2) pts.Clear();
+            else strokes.Add(new List<Vector2>());
+        }
+
+        /// Sil: bütün çizgiler gider, mürekkep geri gelir.
+        public void ClearInk()
+        {
+            if (state != BeeState.Draw) return;
+            strokes.Clear(); strokes.Add(new List<Vector2>());
+            inkUsed = 0;
+        }
+
+        public bool HasLine { get { foreach (var st in strokes) if (st.Count >= 2) return true; return false; } }
+
         public void StartDefense()
         {
             if (state != BeeState.Draw) return;
-            if (pts.Count < 2) { pts.Clear(); inkUsed = 0; return; }
+            if (pts.Count < 2) pts.Clear();
+            if (!HasLine) { ClearInk(); return; }
             state = BeeState.Defend;
             Started?.Invoke();
         }
@@ -93,9 +114,10 @@ namespace RO.Bee
         {
             bool hitLine = false;
             float rad = BeeR + LineHW;
-            for (int i = 0; i < pts.Count - 1; i++)
+            foreach (var st in strokes)
+            for (int i = 0; i < st.Count - 1; i++)
             {
-                Vector2 a = pts[i], c = pts[i + 1], e = c - a;
+                Vector2 a = st[i], c = st[i + 1], e = c - a;
                 float l2 = Mathf.Max(e.sqrMagnitude, 1e-4f);
                 float u = Mathf.Clamp01(Vector2.Dot(b.p - a, e) / l2);
                 Vector2 q = a + e * u, d = b.p - q;

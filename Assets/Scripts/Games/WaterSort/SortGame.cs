@@ -52,6 +52,9 @@ namespace RO.Sort
             level = lvl;
             sim = SortSim.Create(lvl);
             hintsLeft = 3 + Town.TownPerks.Now.ExtraHints;   // Değirmen: bedava ipucu
+            // gizli katmanlar (11. bölümden): üstteki renk grubunun altı "?" görünür, üstü boşalınca açılır
+            hidden.Clear();
+            foreach (var tb in sim.tubes) hidden.Add(lvl >= HiddenFrom ? TopRunStart(tb) : 0);
             App.I.SetBackground(Art.Hex("#5B4BD6"), Art.Hex("#1B1F6E"));
             hud = App.I.ShowHud("Renkli Su · Bölüm " + (lvl + 1), "Bir tüpe dokun, sonra dökeceğin tüpe dokun.");
             if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
@@ -178,11 +181,35 @@ namespace RO.Sort
         }
 
         /// Tüpün içini çizer. add/remove: dökme sırasında kesirli miktarlar.
-        void DrawLiquid(TubeView v, List<int> tube, float remove, int addColor, float add, bool fromMouth)
+        public const int HiddenFrom = 10;
+        readonly List<int> hidden = new List<int>();
+        static readonly Color HiddenCol = Art.Hex("#5A5F7A");
+
+        static int TopRunStart(List<int> tb)
+        {
+            int k = tb.Count - 1;
+            while (k > 0 && tb[k - 1] == tb[k]) k--;
+            return Mathf.Max(0, k);
+        }
+
+        /// Her karede: üstü açılan gizli katmanlar görünür olur (bir kez açılan bir daha gizlenmez).
+        void RevealHidden()
+        {
+            while (hidden.Count < sim.tubes.Count) hidden.Add(0);
+            for (int i = 0; i < sim.tubes.Count; i++)
+            {
+                var tb = sim.tubes[i];
+                int h = Mathf.Min(hidden[i], tb.Count == 0 ? 0 : TopRunStart(tb));
+                if (h < hidden[i] && pour == null) { hidden[i] = h; Sfx.Play("select", 0.4f, 1.8f); }
+            }
+        }
+
+        void DrawLiquid(TubeView v, List<int> tube, float remove, int addColor, float add, bool fromMouth, int hid = 0)
         {
             var parts = new List<(int c, float h)>();
-            foreach (var c in tube)
+            for (int ci = 0; ci < tube.Count; ci++)
             {
+                int c = ci < hid ? -1 : tube[ci];
                 if (parts.Count > 0 && parts[parts.Count - 1].c == c) parts[parts.Count - 1] = (c, parts[parts.Count - 1].h + 1);
                 else parts.Add((c, 1));
             }
@@ -209,7 +236,7 @@ namespace RO.Sort
                 float hh = p.h * Lh;
                 var s = Seg(v, k);
                 s.enabled = true;
-                s.color = Colors[p.c];
+                s.color = p.c < 0 ? HiddenCol : Colors[p.c];
                 float cy = fromMouth ? y - hh / 2 : y + hh / 2;
                 s.transform.localPosition = new Vector3(0, cy, 0);
                 s.transform.localScale = new Vector3(1.3f, hh + 0.01f, 1);
@@ -220,7 +247,7 @@ namespace RO.Sort
             v.surface.enabled = parts.Count > 0 && !fromMouth;
             if (v.surface.enabled)
             {
-                var top = Colors[parts[parts.Count - 1].c];
+                var top = parts[parts.Count - 1].c < 0 ? HiddenCol : Colors[parts[parts.Count - 1].c];
                 v.surface.color = Color.Lerp(top, Color.white, 0.55f);
                 float wave = Mathf.Sin(t * 6 + v.order) * 0.012f * (1 + v.wobble * 6);
                 v.surface.transform.localPosition = new Vector3(0, -TubeH + total * Lh - 0.025f + wave, 0);
@@ -388,6 +415,7 @@ namespace RO.Sort
         void Layout(bool snap)
         {
             float dt = Time.deltaTime;
+            RevealHidden();
             for (int i = 0; i < views.Count; i++)
             {
                 var v = views[i];
@@ -433,7 +461,7 @@ namespace RO.Sort
 
                 v.root.position = pos;
                 v.root.rotation = Quaternion.Euler(0, 0, ang);
-                DrawLiquid(v, tube, remove, pour != null ? pour.color : 0, add, fromMouth);
+                DrawLiquid(v, tube, remove, pour != null ? pour.color : 0, add, fromMouth, i < hidden.Count ? hidden[i] : 0);
 
                 // tıpa: tamamlanınca yukarıdan iner
                 if (v.corkT >= 0)

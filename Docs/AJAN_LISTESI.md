@@ -19,7 +19,7 @@
 - P1 Yıldız: altın %90 ve gereksiz pim yok → 3 yıldız
 - P1 Kaybetme anı: ağır çekim, "Neredeyse!", tek dokunuşla tekrar
 - P1 Tatmin: lav→taş buharı ve sesi, yükselen altın sesi, titreşim
-- P1 Renkli Su: renk sayısı 10–12 dalgalı; gizli katmanlar (11+); boss bölümleri tek boş tüp; 3 yıldız eşiği optimal+%20
+- P1 Renkli Su: renk sayısı 10–12 dalgalı; [x] gizli katmanlar (11+); boss bölümleri tek boş tüp; 3 yıldız eşiği optimal+%20
 - P2 Donmuş tüp, combo sesi, hamle kalmadı uyarısı, yeni tema öğeleri (zehir gazı, bomba), boss bölümleri özel
 
 ## Ordu Koşusu (5) ve Silahşör (6,5)
@@ -36,7 +36,7 @@
 - P1 Savaş: uzun savaşta kalıcı geliştirmeler (can/hasar/gelir, 3 kademe)
 - [x] P1 Savaş: uzun savaşta uzatma 960 → 660 sn
 - P1 Savaş: alt panel 580 → 440, kuleler sahadaki yuvalardan
-- P1 Arı: çoklu çizgi + Sil + Başla düğmeleri
+- [x] P1 Arı: çoklu çizgi + Sil + Başla düğmeleri
 - P1 Arı: yeni engeller (hareketli platform, rüzgâr, diken), el yapımı bölümler
 - P2 Savaş: özel saldırıya hedef seçme, bekle/ilerle komutu, ara boss dalgaları, karşı tür ipucu düğmede parlasın
 - P2 Arı: sert arı, çizgiye geri bildirim, bölüme özel yıldız eşiği
