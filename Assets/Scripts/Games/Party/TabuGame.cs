@@ -182,6 +182,9 @@ namespace RO.Party
                     hl.spacing = 30; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;
                     UI.Btn(row, Art.Ui("Grey", "button_rectangle_depth_gradient"), "Menü", 52, UI.Ink, App.I.ShowMenu);
                     UI.Btn(row, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Rövanş", 52, UI.Ink, () => App.I.Restart());
+                    string score = sim.scores[0] + " – " + sim.scores[1];
+                    var shareCol = sim.winner < 0 ? Art.Hex("#7B4BD6") : TeamColor(sim.winner);
+                    UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Paylaş", 52, Color.white, () => ShareCard.Share("Tabu", w, "Skor " + score, shareCol));
                     if (sim.winner >= 0) Confetti.Burst(App.I.Canvas.transform, 160);
                     break;
                 }

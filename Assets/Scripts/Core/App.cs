@@ -970,7 +970,16 @@ namespace RO
                 };
                 // ikiye katlama yalnızca ilk kazanışta: tekrar oynamada sonsuz reklam döngüsü olmasın
                 if (!first) offer = null;
-                ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars, offer);
+                // büyük anlar paylaşılabilir: boss zaferi ve uzun savaş zaferi
+                bool longWarWin = id == "war" && PlayerPrefs.GetInt("warLong", 0) == 1;
+                Action share = null;
+                if (bossLevel || longWarWin)
+                {
+                    string game = curDef != null ? curDef.title : id, head = title, det = "Bölüm " + (level + 1) + " · " + stars + " yıldız";
+                    var accent = CardColors(id).Item1;
+                    share = () => ShareCard.Share(game, head, det, accent);
+                }
+                ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars, offer, share);
             }));
         }
 
@@ -1021,7 +1030,7 @@ namespace RO
             a();
         }
 
-        void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3, RewardOffer offer = null)
+        void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3, RewardOffer offer = null, Action share = null)
         {
             if (offer != null && !Monetize.I.CanOffer(offer.kind)) offer = null;
             float extra = offer != null ? 160 : 0;
@@ -1071,6 +1080,8 @@ namespace RO
             // kazanınca da tekrar oynayabilmek: daha çok yıldız için
             if (win && stars < 3)
                 UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Tekrar", 48, Color.white, Restart);
+            if (share != null)
+                UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "Paylaş", 48, Color.white, share);
             UI.Btn(row, Art.Ui(win ? "Yellow" : "Green", "button_rectangle_depth_gradient"), goLabel, 48, UI.Ink, () => { Destroy(resultRoot.gameObject); onGo(); });
 
             // isteğe bağlı ödül: reklam izle (destekçiye reklamsız) → altını ikiye katla ya da kaldığın yerden devam

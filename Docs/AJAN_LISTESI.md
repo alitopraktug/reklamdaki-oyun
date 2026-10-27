@@ -57,7 +57,7 @@
 - P2 Sandık 150+75×index; günlük giriş 100…1000; görev 50/200; reklam bonusu 3×100; destek teşekkürü 1000; bildirimler; ilk oturum hediyesi
 
 ## Viral (5)
-- P1 Paylaşılabilir sonuç kartı (parti, Tabu, boss, uzun savaş zaferi) + yerel paylaşım (Android Intent, iOS UIActivityViewController)
+- [x] P1 Paylaşılabilir sonuç kartı (boss zaferi, uzun savaş, Tabu; cihazda denenmedi) (parti, Tabu, boss, uzun savaş zaferi) + yerel paylaşım (Android Intent, iOS UIActivityViewController)
 - P1 Parti turnuvası (5 oyun, toplam puan, kupa kartı); "Başka oyun" düğmesi; komik ceza kartları
 - P1 Mağaza uzun açıklaması ilk satırı
 - P2 Günlük meydan okuma (herkese aynı bölüm), "Arkadaşına sor", içerik seti, tanıtım videosu, puan isteği
