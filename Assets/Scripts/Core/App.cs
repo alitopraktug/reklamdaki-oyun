@@ -177,6 +177,8 @@ namespace RO
             var modals = FindObjectsByType<Modal>(FindObjectsSortMode.None);
             if (modals.Length > 0) { modals[modals.Length - 1].Close(); return; }
             if (SettingsPanel.Open != null) { SettingsPanel.Open.Close(); return; }
+            var guide = FindAnyObjectByType<Guide>();
+            if (guide != null) { guide.Close(); return; }
             if (current == null && Party.PartyHub.IsOpen) { Party.PartyHub.CloseOpen(); return; }
             if (resultRoot != null) { ShowMenu(); return; }
             if (current != null)
@@ -366,14 +368,15 @@ namespace RO
             DailyStrip();
             QuestCard();
 
-            SectionLabel("KASABAM");
-            TownCard(Games.Find(g => g.id == "town"));
-            SectionLabel("TEK KİŞİLİK");
-            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
-            BossShelf();
+            // arkadaşlarla oynanan kısım öne: oyunu en çok yayan bu
             SectionLabel("ARKADAŞLARLA");
             GameCard(Games.Find(g => g.id == "party"));
             TabuCard(Games.Find(g => g.id == "party"));
+            SectionLabel("TEK KİŞİLİK");
+            foreach (var d in Games) if (d.id != "party" && d.id != "town") GameCard(d);
+            BossShelf();
+            SectionLabel("KASABAM");
+            TownCard(Games.Find(g => g.id == "town"));
 
             bool cloudOn = CloudSync.I != null && CloudSync.I.store.Available;
             var foot = UI.Txt(menuContent, cloudOn ? "İlerlemen bu cihazda ve " + CloudSync.I.store.Name + " üzerinde saklanır." : "İlerlemen bu cihazda saklanır.", 30, new Color(1, 1, 1, .55f), TextAnchor.MiddleCenter, false);
@@ -796,6 +799,7 @@ namespace RO
 
         void StartNow(GameDef d, int level, bool intro)
         {
+            Party.PartyHub.CloseOpen();   // aynı geçişe menü ve oyun binerse oda oyunun üstünde kalmasın
             StopCurrent();
             menu.gameObject.SetActive(false);
             curDef = d;
@@ -916,7 +920,8 @@ namespace RO
             // kasabanın güçleri: Fırın bölüm altınını, Maden boss ödülünü artırır
             var perks = Town.TownPerks.Now;
             r = Town.TownPerks.Apply(perks.CoinBonus, r);
-            if (bossLevel) { r = Town.TownPerks.Apply(perks.BossBonus, r * BossView.RewardMul); text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
+            // boss ×3 yalnızca ilk kazanışta: aynı bossu tekrar oynayıp altın kasmak olmasın
+            if (bossLevel && first) { r = Town.TownPerks.Apply(perks.BossBonus, r * BossView.RewardMul); text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
             if (perks.CoinBonus > 0 || (bossLevel && perks.BossBonus > 0)) text += "\nKasaba bonusu dahil";
             if (BossBadge.Current != null) BossBadge.Current.Defeat();
             Quests.Report(QuestSim.Kind.WinGame, 1, id);
@@ -944,11 +949,11 @@ namespace RO
 
         public void Lose(string msg)
         {
+            // aynı anda kazanç ve kayıp gelirse ilk gelen kazanır (ses ve titreşim de bir kez)
+            if (pendingResult != null || resultRoot != null) return;
             Sfx.Play("hurt");
             Haptics.Buzz();
             Shake(0.8f);
-            // aynı anda kazanç ve kayıp gelirse ilk gelen kazanır
-            if (pendingResult != null || resultRoot != null) return;
             pendingResult = StartCoroutine(Later(0.7f, () =>
             {
                 pendingResult = null;

@@ -53,7 +53,7 @@ namespace RO.Party
             root = UI.Node(App.I.Safe, "Party").Fill(0, 0, 1, 1, 24, 24, 24, 24);
             BuildZones(players);
 
-            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, App.I.ShowMenu);
+            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, PartyKit.ExitTap);
             exit.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, -90, 0, 140, 140);
             var x = UI.Img(exit.transform, Art.Ui("Extra", "icon_cross"), Color.white);
             x.rectTransform.Fill(0, 0, 1, 1, 38, 44, 38, 30);
@@ -93,7 +93,7 @@ namespace RO.Party
 
                 z.inner = UI.Node(host, "inner").Fill(0, 0, 1, 1, 30, 30, 30, 30);
                 if (flip) z.inner.localRotation = Quaternion.Euler(0, 0, 180);
-                var name = UI.Txt(z.inner, PlayerNames[i].ToUpperInvariant(), 44, col);
+                var name = UI.Txt(z.inner, UI.Upper(PlayerNames[i]), 44, col);
                 name.rectTransform.Fill(0, 1, 1, 1, 0, -90, 0, 20);
                 z.big = UI.Stroke(UI.Txt(z.inner, "", n == 4 ? 104 : 140, Color.white), new Color(0, 0, 0, .35f), 4);
                 z.big.rectTransform.Fill(0, .35f, 1, .8f);
@@ -143,7 +143,7 @@ namespace RO.Party
         void Update()
         {
             if (sim == null) return;
-            sim.Step(Time.deltaTime);
+            sim.Step(Mathf.Min(Time.deltaTime, .05f));
             Render(false);
         }
 
@@ -177,7 +177,8 @@ namespace RO.Party
                 celebrated = true;
                 Quests.Report(QuestSim.Kind.PlayParty);
                 again.gameObject.SetActive(true);
-                again.gameObject.AddComponent<Pop>();
+                again.gameObject.AddComponent<Pop>().delay = 1.5f;   // hâlâ basan biri kutlamayı atlayıp yeni maç başlatmasın
+                PartyKit.Celebrate();
                 Confetti.Burst(App.I.Canvas.transform, 160);
             }
         }

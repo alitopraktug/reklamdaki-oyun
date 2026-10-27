@@ -65,10 +65,10 @@ namespace RO.War
         /// Her çağın kulesi: üs yuvasına kurulur, yaklaşan düşmanı uzaktan vurur. Yeni çağda yenisi açılır.
         public static readonly TowerDef[] Towers =
         {
-            T("Taş Atar", 70, 11, 20, 1.2f),
-            T("Mancınık", 200, 32, 22, 1.4f),
-            T("Top Kulesi", 480, 80, 24, 1.3f),
-            T("Lazer Kulesi", 1050, 180, 26, 1.0f),
+            T("Taş Atar", 70, 16, 20, 1.2f),
+            T("Mancınık", 200, 48, 22, 1.4f),
+            T("Top Kulesi", 480, 120, 24, 1.3f),
+            T("Lazer Kulesi", 1050, 270, 26, 1.0f),
         };
         public const int TowerSlots = 2;
         public const float TowerRefund = 0.5f;

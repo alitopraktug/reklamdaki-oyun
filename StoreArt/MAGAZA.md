@@ -3,14 +3,14 @@
 ## Ad ve alt başlık
 - **Uygulama adı** (en fazla 30 karakter): `Reklamdaki Oyun`
 - **Alt başlık** (App Store, en fazla 30 karakter): `Reklamdaki oyunlar, gerçekten`
-- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki oyunlar gerçekten burada! Bosslar, kasaba, 2–4 kişilik parti, Tabu.`
+- **Kısa açıklama** (Google Play, en fazla 80 karakter): `Reklamdaki oyunlar gerçekten burada! Tek telefonda 4 kişi parti ve Tabu oyna.`
 
 ## Uzun açıklama
 Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları biliyorsun. Pimi çekip altını kurtarmak, kapılardan geçip orduyu büyütmek, renkli suları tüplere ayırmak…
 
 **Reklamdaki Oyun'da hepsi gerçekten var. Üstelik arkadaşlarınla aynı telefonda da oynayabilirsin.**
 
-🎯 **6 oyun, 170 bölüm**
+🎯 **6 reklam oyunu, 170 bölüm**
 ⚔️ **Çağlar Boyu Savaş:** Asker gönder, kule kur, düşman dalgalarına dayan; Taş Devri’nden Geleceğe çağ atla ve düşman üssünü yık. İster birkaç dakikalık **kısa savaş**, ister 4 çağın hepsini gezen **uzun savaş** (daha büyük ödül). 20 savaş, 2 dev boss.
 • **Pim Çek:** Pimleri doğru sırayla çek, altın kahramana, lav uzağa.
 • **Ordu Koşusu:** Matematik kapılarından geç, ordunu büyüt, sondaki devi yen.
@@ -23,7 +23,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 
 🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir ve oyunlarda güç verir: daha çok altın, bedava ipucu, fazladan can, güçlü boss ödülü. Kasaban büyüdükçe kahramanın için yeni kostümler açılır.
 
-🎉 **Parti Modu:** 2–4 kişi aynı telefonda: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
+🎉 **Parti Odası: 13 oyun, tek telefon, 2–4 kişi, sıfır kurulum.** Bomba Pası, Balon Şişir, Son Kalan, Köstebek Avı, Tam Zamanında, Hızlı Hesap, Kaç Tane?, Hızlı Parmak, Renk Tuzağı, Tıklama Yarışı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
 
 🗣️ **Tabu (beta):** Kırmızı ve Mavi takım, 200 kart, her kartta 5 yasaklı kelime.
 
@@ -36,7 +36,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 ✅ Her gün yeni ödüller: 7 günlük giriş serisi, 3 günlük görev, yıldız sandıkları
 
 ## Anahtar kelimeler (App Store, en fazla 100 karakter, virgülle)
-`pim çek,çağlar savaşı,ordu koşusu,su ayırma,arı,bulmaca,parti,iki kişilik,tabu,kasaba,boss,mini oyun,zeka`
+`reklam oyunları,reklamdaki oyun,pim çek,parti,iki kişilik,4 kişilik,tabu,su ayırma,ordu koşusu,bomba,mini oyun`
 
 ## Kategori ve yaş
 - **Kategori:** Oyunlar → Bulmaca (ikincil: Gündelik / Casual)

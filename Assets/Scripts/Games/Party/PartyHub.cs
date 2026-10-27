@@ -91,7 +91,7 @@ namespace RO.Party
         {
             foreach (var cat in PartyCatalog.Categories)
             {
-                var head = UI.Drop(UI.Txt(content, cat.ToUpperInvariant(), 40, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#1A0B4F"), 4);
+                var head = UI.Drop(UI.Txt(content, UI.Upper(cat), 40, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#1A0B4F"), 4);
                 UI.Size(head, 70);
                 foreach (var e in PartyCatalog.All)
                 {
@@ -119,6 +119,7 @@ namespace RO.Party
 
         void Play(PartyCatalog.Entry e)
         {
+            if (closing) return;   // kapanırken ikinci bir oyuna dokunulmasın
             ReopenAfterGame = true;
             Close();
             App.I.StartGame(def, e.index * 10 + Players);

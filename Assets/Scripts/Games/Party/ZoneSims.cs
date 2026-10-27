@@ -28,7 +28,10 @@ namespace RO.Party
         public int winner = -1;
         public float t;
         protected readonly Random rnd;
-        float introT = 1.8f, countT;
+        /// Kural ekranda kalma süresi ve oyunun başladığı an (kural + 3-2-1).
+        public const float IntroTime = 3.5f, LeadIn = IntroTime + 1.5f;
+        public static readonly string[] Names = { "KIRMIZI", "MAVİ", "SARI", "YEŞİL" };
+        float introT = IntroTime, countT;
         int count = 3;
 
         public event Action<string> Sound;   // "tick", "go", "good", "bad", "win", "tap", "boom"
@@ -88,12 +91,20 @@ namespace RO.Party
             return false;
         }
 
+        /// Beraberlikte sıra avantajı olmasın: eşit olanların hepsi puan alır.
+        protected bool PointAll(List<int> who)
+        {
+            foreach (var i in who) scores[i]++;
+            foreach (var i in who) if (scores[i] >= goal) { Finish(i); return true; }
+            return false;
+        }
+
         protected void Finish(int w)
         {
             winner = w;
             ended = true;
             ClearMarks();
-            for (int k = 0; k < n; k++) { big[k] = k == w ? "KAZANDIN!" : "Kaybettin"; style[k] = k == w ? ZStyle.Win : ZStyle.None; small[k] = ""; }
+            for (int k = 0; k < n; k++) { big[k] = k == w ? "KAZANDIN!" : Names[w] + " KAZANDI"; style[k] = k == w ? ZStyle.Win : ZStyle.None; small[k] = ""; }
             Snd("win");
         }
 
@@ -109,6 +120,8 @@ namespace RO.Party
         public int holder;
         public readonly bool[] alive;
         public float fuse;          // kalan süre (oyuncu görmez)
+        public const float MinHold = .6f;   // bomba hemen geri fırlatılamaz: elde biraz durmalı
+        public float held;
         float pause;
 
         public BombSim(int players, int seed) : base(players, seed, players == 2 ? 3 : 2,
@@ -121,6 +134,7 @@ namespace RO.Party
         {
             for (int i = 0; i < n; i++) alive[i] = true;
             holder = rnd.Next(n);
+            held = 0;
             fuse = 6 + R() * 8;
             pause = 0;
             Show();
@@ -141,9 +155,9 @@ namespace RO.Party
             {
                 if (!alive[i]) { big[i] = "Elendin"; style[i] = ZStyle.Bad; small[i] = ""; continue; }
                 bool h = i == holder;
-                big[i] = h ? "PASLA!" : "";
+                big[i] = h ? "TUT…" : "";
                 style[i] = h ? ZStyle.Bad : ZStyle.None;
-                small[i] = h ? "Çabuk bas!" : "Bomba " + (holder == Next(i) ? "sıradakinde" : "geliyor…");
+                small[i] = h ? "Biraz tut, sonra pasla" : "Bomba " + (holder == Next(i) ? "sıradakinde" : "geliyor…");
                 if (h) marks[i].Add(new Mark("Tiles/bomb_active", .5f, .42f, .42f));
             }
         }
@@ -156,11 +170,13 @@ namespace RO.Party
                 if (pause <= 0)
                 {
                     if (Alive() <= 1) { int w = Array.IndexOf(alive, true); if (!Point(w)) NewRound(); }
-                    else { holder = Next(holder); fuse = 5 + R() * 7; Show(); }
+                    else { holder = Next(holder); held = 0; fuse = 5 + R() * 7; Show(); }
                 }
                 return;
             }
             fuse -= dt;
+            held += dt;
+            if (held >= MinHold && big[holder] != "PASLA!") { big[holder] = "PASLA!"; small[holder] = "Çabuk bas!"; }
             if (fuse > 0)
             {
                 // bomba elde kaldıkça titrer: görünüm için işaretin açısı
@@ -178,8 +194,9 @@ namespace RO.Party
 
         protected override void OnTap(int i, float x, float y)
         {
-            if (pause > 0 || i != holder || !alive[i]) return;
+            if (pause > 0 || i != holder || !alive[i] || held < MinHold) return;
             holder = Next(i);
+            held = 0;
             Snd("tap");
             Show();
         }
@@ -229,7 +246,6 @@ namespace RO.Party
 
         void Settle()
         {
-            int best = -1;
             float bd = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
@@ -237,14 +253,15 @@ namespace RO.Party
                 float d = Math.Abs(stopped[i] - target);
                 big[i] = Sec(stopped[i]);
                 small[i] = "Fark: " + Sec(d);
-                if (d < bd) { bd = d; best = i; }
+                bd = Math.Min(bd, d);
             }
-            if (best >= 0)
+            var best = new List<int>();
+            for (int i = 0; i < n; i++) if (stopped[i] >= 0 && Math.Abs(Math.Abs(stopped[i] - target) - bd) < .005f) best.Add(i);
+            if (best.Count > 0)
             {
-                style[best] = ZStyle.Go;
-                small[best] = "En yakın! Fark: " + Sec(bd);
+                foreach (var b in best) { style[b] = ZStyle.Go; small[b] = "En yakın! Fark: " + Sec(bd); }
                 Snd("good");
-                if (Point(best)) return;
+                if (PointAll(best)) return;
             }
             pause = 2.2f;
         }
@@ -280,7 +297,7 @@ namespace RO.Party
             Array.Clear(locked, 0, n);
             int op = rnd.Next(3), a, b, r;
             if (op == 0) { a = 2 + rnd.Next(18); b = 2 + rnd.Next(18); r = a + b; expr = a + " + " + b; }
-            else if (op == 1) { a = 10 + rnd.Next(20); b = 1 + rnd.Next(a - 1); r = a - b; expr = a + " − " + b; }
+            else if (op == 1) { a = 10 + rnd.Next(20); b = 1 + rnd.Next(a - 1); r = a - b; expr = a + " - " + b; }
             else { a = 2 + rnd.Next(8); b = 2 + rnd.Next(8); r = a * b; expr = a + " × " + b; }
             correct = R() < .45f;
             int shown = r;
@@ -313,9 +330,9 @@ namespace RO.Party
             else
             {
                 locked[i] = true;
-                scores[i] = Math.Max(0, scores[i] - 1);
+                scores[i] = Math.Max(-3, scores[i] - 1);   // sıfırdayken de ceza işlesin (en çok -3)
                 style[i] = ZStyle.Bad;
-                small[i] = "Tuzak! −1";
+                small[i] = "Tuzak! -1";
                 Snd("bad");
             }
         }
@@ -621,13 +638,11 @@ namespace RO.Party
             for (int i = 0; i < n; i++) { big[i] = guess[i] + " / " + answer; small[i] = guess[i] == answer ? "Tam bildin!" : "Fark: " + Math.Abs(guess[i] - answer); }
             MarksAnswer();
             pause = 2.4f;
-            if (ties == 1)
-            {
-                style[best] = ZStyle.Go;
-                Snd("good");
-                if (Point(best)) return;
-            }
-            else for (int i = 0; i < n; i++) if (Math.Abs(guess[i] - answer) == bd) style[i] = ZStyle.Go;   // beraberlik: puan yok
+            // beraberlikte en yakınların hepsi puan alır; hiç dokunmayan (0) puan almaz
+            var win = new List<int>();
+            for (int i = 0; i < n; i++) if (Math.Abs(guess[i] - answer) == bd && guess[i] > 0) win.Add(i);
+            foreach (var w in win) style[w] = ZStyle.Go;
+            if (win.Count > 0) { Snd("good"); if (PointAll(win)) return; }
         }
 
         void MarksAnswer() { ClearMarks(); for (int i = 0; i < n; i++) marks[i].AddRange(stars); }

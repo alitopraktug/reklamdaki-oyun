@@ -25,6 +25,8 @@ namespace RO
         {
             yield return "coins";
             yield return "partyN";
+            yield return "tabuN";
+            yield return "warLong";
             yield return "townWelcome";
             // destek satın alımı bir kez yapılır ve hiç geri alınmaz; teşekkür altını da yalnızca bir kez verilir
             yield return "supporter";

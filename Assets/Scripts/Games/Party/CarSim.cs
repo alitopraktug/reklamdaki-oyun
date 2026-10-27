@@ -52,7 +52,7 @@ namespace RO.Party
         public CarSim(int players, CarGameKind k, int seed)
         {
             n = players; kind = k; rnd = new Random(seed);
-            goal = k == CarGameKind.Drag ? 2 : 3;
+            goal = 3;
             scores = new int[n];
             cars = new Car[n];
             ResetCars();

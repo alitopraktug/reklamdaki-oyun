@@ -192,12 +192,16 @@ public static class PartyVerify
 
         // Bomba Pası: yalnızca bombayı tutan pas verebilir, pas sıradakine gider
         var bomb = new BombSim(3, 1);
-        ZRun(bomb, 4.5f);
+        ZRun(bomb, ZoneSim.LeadIn + 1.2f);
         int h = bomb.holder;
         bomb.Tap((h + 1) % 3);
         Check("bomb: only the holder can pass", bomb.holder == h);
         bomb.Tap(h);
         Check("bomb: pass goes to the next player", bomb.holder == (h + 1) % 3);
+        int h2 = bomb.holder;
+        bomb.Tap(h2);
+        Check("bomb: can't throw it straight back (must hold a moment)", bomb.holder == h2);
+        ZRun(bomb, BombSim.MinHold + .05f);
         bomb.fuse = .01f;
         int victim = bomb.holder;
         ZRun(bomb, .1f);
@@ -205,7 +209,7 @@ public static class PartyVerify
 
         // Tam Zamanında: hedefe en yakın duran puan alır
         var tm = new TimerSim(2, 2);
-        ZRun(tm, 4.5f);
+        ZRun(tm, ZoneSim.LeadIn + 1.2f);
         while (tm.clock < tm.target - .05f) tm.Step(1 / 60f);
         tm.Tap(1);
         while (tm.clock < tm.target + 1.5f) tm.Step(1 / 60f);
@@ -215,7 +219,7 @@ public static class PartyVerify
 
         // Hızlı Hesap: yanlışa basan puan kaybeder ve kilitlenir, doğruya ilk basan puan alır
         var mt = new MathSim(2, 3);
-        ZRun(mt, 4.5f);
+        ZRun(mt, ZoneSim.LeadIn + 1.2f);
         int guard = 0;
         while (mt.correct && guard++ < 60 * 60) mt.Step(1 / 60f);   // yanlış bir işlem gelene kadar bekle (yeni tur başladığı an)
         mt.Tap(0);
@@ -228,7 +232,7 @@ public static class PartyVerify
 
         // Köstebek Avı: köstebeğe dokunan puan alır, boşa dokunmak bir şey yapmaz, herkese aynı köstebekler çıkar
         var ml = new MoleSim(2, 4);
-        ZRun(ml, 4.5f);
+        ZRun(ml, ZoneSim.LeadIn + 1.2f);
         guard = 0;
         while (ml.pops[0].Count == 0 && guard++ < 600) ml.Step(1 / 60f);
         var mole = ml.pops[0][0];
@@ -240,7 +244,7 @@ public static class PartyVerify
 
         // Balon Şişir: sınırı geçen balon patlar
         var bl = new BalloonSim(2, 5);
-        ZRun(bl, 4.5f);
+        ZRun(bl, ZoneSim.LeadIn + 1.2f);
         for (int i = 0; i <= bl.limit; i++) bl.Tap(0);
         bl.Tap(1);
         Check($"balloon: pumping past {bl.limit} pops it", bl.popped[0] && !bl.popped[1]);
@@ -249,11 +253,11 @@ public static class PartyVerify
 
         // Son Kalan: erken basan elenir; BAS! sonrası en son basan elenir
         var ls = new LastSim(3, 6);
-        ZRun(ls, 3.4f);   // oyun başladı, BAS! en erken 1,2 sn sonra
+        ZRun(ls, ZoneSim.LeadIn + .1f);   // oyun başladı, BAS! en erken 1,2 sn sonra
         ls.Tap(2);
         Check("last: early tap is out", !ls.alive[2]);
         var ls2 = new LastSim(3, 7);
-        ZRun(ls2, 3.4f);
+        ZRun(ls2, ZoneSim.LeadIn + .1f);
         guard = 0;
         while (!ls2.go && guard++ < 600) ls2.Step(1 / 60f);
         ls2.Tap(0); ls2.Tap(1);
@@ -261,7 +265,7 @@ public static class PartyVerify
 
         // Kaç Tane?: doğru sayıyı tutturan turu alır
         var ct = new CountSim(2, 8);
-        ZRun(ct, 4.5f + CountSim.ShowTime + .1f);
+        ZRun(ct, ZoneSim.LeadIn + .5f + CountSim.ShowTime);
         Check("count: guessing opens after the stars hide", ct.Guessing);
         for (int i = 0; i < ct.answer; i++) ct.Tap(0);
         ct.Tap(1);

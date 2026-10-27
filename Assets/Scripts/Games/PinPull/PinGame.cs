@@ -35,7 +35,7 @@ namespace RO.Pin
         {
             level = lvl;
             var L = PinLevels.All[lvl];
-            sim = new PinSim(L.map, L.need, Random.Range(1, int.MaxValue));
+            sim = new PinSim(L.map, L.need, 7919 * (level + 1));   // PinVerify ile aynı tohum: doğrulanan akış oyunda da aynı
             sim.Collected += OnCollected;
             sim.Spark += OnSpark;
             sim.MonsterDied += () => { Sfx.Play("bump"); App.I.Shake(0.35f); };

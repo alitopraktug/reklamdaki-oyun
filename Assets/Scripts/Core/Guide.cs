@@ -30,7 +30,7 @@ namespace RO
             new Page
             {
                 title = "Bölüm bitir,\nyıldız topla",
-                text = "Her oyunda 30 bölüm var. Ne kadar iyi oynarsan o kadar çok yıldız ve altın kazanırsın.",
+                text = "Her oyunda onlarca bölüm var. Ne kadar iyi oynarsan o kadar çok yıldız ve altın kazanırsın.",
                 art = new[] { A("UI/Yellow/star", -210, 40, 190, -14), A("UI/Yellow/star", 0, 90, 250), A("UI/Yellow/star", 210, 40, 190, 14), A("Tiles/coin_gold", -120, -170, 120), A("Tiles/coin_gold", 120, -170, 120) },
             },
             new Page

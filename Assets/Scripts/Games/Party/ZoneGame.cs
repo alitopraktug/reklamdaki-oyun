@@ -48,13 +48,14 @@ namespace RO.Party
         {
             int game = level / 10, players = Mathf.Clamp(level % 10, 2, 4);
             sim = PartyCatalog.Create(game, players, Random.Range(1, int.MaxValue));
+            if (sim == null) { App.I.ShowMenu(); return; }
             sim.Sound += OnSound;
             App.I.SetBackground(Art.Hex("#1B2A7A"), Art.Hex("#0B1240"));
             root = UI.Node(App.I.Safe, "ZoneParty").Fill(0, 0, 1, 1, 24, 24, 24, 24);
 
             for (int i = 0; i < players; i++) BuildZone(players, i, PartyCatalog.Find(game)?.name ?? "");
 
-            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, App.I.ShowMenu);
+            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, PartyKit.ExitTap);
             exit.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, -90, 0, 140, 140);
             var x = UI.Img(exit.transform, Art.Ui("Extra", "icon_cross"), Color.white);
             x.rectTransform.Fill(0, 0, 1, 1, 38, 44, 38, 30);
@@ -91,7 +92,7 @@ namespace RO.Party
             tap.onTap = p => sim.Tap(idx, p.x, p.y);
 
             z.markHost = UI.Node(z.inner, "marks").Fill(0, 0, 1, 1);
-            var name = UI.Txt(z.inner, PlayerNames[i].ToUpperInvariant() + "  ·  " + gameName, 36, col);
+            var name = UI.Txt(z.inner, UI.Upper(PlayerNames[i]) + "  ·  " + gameName, 36, col);
             name.rectTransform.Fill(0, 1, 1, 1, 0, -70, 0, 14);
             z.big = UI.Stroke(UI.Txt(z.inner, "", n == 4 ? 96 : 130, Color.white), new Color(0, 0, 0, .35f), 4);
             z.big.rectTransform.Fill(0, .4f, 1, .82f);
@@ -125,7 +126,7 @@ namespace RO.Party
         void Update()
         {
             if (sim == null) return;
-            sim.Step(Time.deltaTime);
+            sim.Step(Mathf.Min(Time.deltaTime, .05f));   // takılmadan sonra fitil/süre bir anda dolmasın
             Render(false);
         }
 
@@ -160,7 +161,8 @@ namespace RO.Party
                 celebrated = true;
                 Quests.Report(QuestSim.Kind.PlayParty);
                 again.gameObject.SetActive(true);
-                again.gameObject.AddComponent<Pop>();
+                again.gameObject.AddComponent<Pop>().delay = 1.5f;   // hâlâ basan biri kutlamayı atlayıp yeni maç başlatmasın
+                PartyKit.Celebrate();
                 Confetti.Burst(App.I.Canvas.transform, 160);
             }
         }

@@ -133,7 +133,7 @@ namespace RO
 
             var ribbon = UI.Img(panel.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), Color.white, "ribbon");
             ribbon.rectTransform.At(.5f, 1, .5f, .5f, 0, 0, 620, 120);
-            var gt = UI.Txt(ribbon.transform, game.ToUpperInvariant(), 52, UI.Ink);
+            var gt = UI.Txt(ribbon.transform, UI.Upper(game), 52, UI.Ink);
             gt.rectTransform.Fill(0, 0, 1, 1, 10, 18, 10, 4);
 
             var lv = UI.Stroke(UI.Drop(UI.Txt(panel.transform, boss != null ? "BOSS BÖLÜMÜ" : "BÖLÜM " + (level + 1), boss != null ? 100 : 140, boss != null ? UI.Sun : Color.white), Art.Hex("#0B1D63"), 12), Art.Hex("#0B1D63"), 5);

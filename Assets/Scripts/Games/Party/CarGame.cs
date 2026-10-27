@@ -43,7 +43,7 @@ namespace RO.Party
             root = UI.Node(App.I.Safe, "CarParty").Fill(0, 0, 1, 1, 24, 24, 24, 24);
             for (int i = 0; i < players; i++) BuildZone(players, i);
 
-            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, App.I.ShowMenu);
+            var exit = UI.Btn(root, Art.Ui("Blue", "button_round_depth_gradient"), null, 0, Color.white, PartyKit.ExitTap);
             exit.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, -90, 0, 140, 140);
             var x = UI.Img(exit.transform, Art.Ui("Extra", "icon_cross"), Color.white);
             x.rectTransform.Fill(0, 0, 1, 1, 38, 44, 38, 30);
@@ -312,7 +312,8 @@ namespace RO.Party
                 celebrated = true;
                 Quests.Report(QuestSim.Kind.PlayParty);
                 again.gameObject.SetActive(true);
-                again.gameObject.AddComponent<Pop>();
+                again.gameObject.AddComponent<Pop>().delay = 1.5f;   // hâlâ basan biri kutlamayı atlayıp yeni maç başlatmasın
+                PartyKit.Celebrate();
                 Confetti.Burst(App.I.Canvas.transform, 160);
             }
         }

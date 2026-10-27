@@ -9,6 +9,10 @@ namespace RO
     /// Arayüzü koddan kurmak için kısa yardımcılar (referans çözünürlük 1080×1920).
     public static class UI
     {
+        static readonly System.Globalization.CultureInfo Tr = new System.Globalization.CultureInfo("tr-TR");
+        /// Türkçe büyük harf: "Mavi" → "MAVİ" (ToUpperInvariant "MAVI" yapar).
+        public static string Upper(string s) => s.ToUpper(Tr);
+
         public static Font Display, Body;
         public static readonly Color Ink = Art.Hex("#14204F");
         public static readonly Color Soft = Art.Hex("#D3DEFF");
