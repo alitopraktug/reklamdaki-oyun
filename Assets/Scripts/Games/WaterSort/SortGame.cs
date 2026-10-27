@@ -10,9 +10,10 @@ namespace RO.Sort
     {
         public static readonly Color[] Colors =
         {
-            Art.Hex("#FF4D5E"), Art.Hex("#3E8BFF"), Art.Hex("#FFD23F"), Art.Hex("#2ECC71"), Art.Hex("#B05CFF"),
-            Art.Hex("#FF8C2E"), Art.Hex("#25D0D8"), Art.Hex("#FF6FB5"), Art.Hex("#9C7A62"), Art.Hex("#A3E048"),
-            Art.Hex("#0E8A78"), Art.Hex("#EEF1F7"),
+            // birbirine en uzak 12 renk: yakın tonlar (mavi/turkuaz, yeşil/açık yeşil, kırmızı/pembe) ayrıştırıldı
+            Art.Hex("#E8323C"), Art.Hex("#2F6BFF"), Art.Hex("#FFD23F"), Art.Hex("#27C24C"), Art.Hex("#9B4DFF"),
+            Art.Hex("#FF8A1E"), Art.Hex("#1ED6E6"), Art.Hex("#FF5FC8"), Art.Hex("#8A5A3C"), Art.Hex("#C6F03A"),
+            Art.Hex("#2A2D3A"), Art.Hex("#F2F4F8"),
         };
         const float Lh = 0.72f, TubeH = 3.6f; // tüp yerel biriminde bir katmanın yüksekliği ve tüp boyu
 

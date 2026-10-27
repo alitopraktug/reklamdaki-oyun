@@ -127,7 +127,7 @@ namespace RO.Party
 
             var name = UI.Txt(z.inner, new[] { "KIRMIZI", "MAVİ", "SARI", "YEŞİL" }[i], 36, col, TextAnchor.UpperLeft);
             name.rectTransform.Fill(0, 1, .5f, 1, 0, -60, 0, 0);
-            z.score = UI.Txt(z.inner, "", 36, Color.white, TextAnchor.UpperRight);
+            z.score = UI.Stroke(UI.Txt(z.inner, "", n == 4 ? 48 : 60, UI.Sun, TextAnchor.UpperRight), new Color(0, 0, 0, .5f), 3);
             z.score.rectTransform.Fill(.5f, 1, 1, 1, 0, -60, 0, 0);
             z.big = UI.Stroke(UI.Txt(z.inner, "", n == 4 ? 80 : 110, Color.white), new Color(0, 0, 0, .5f), 4);
             z.big.rectTransform.Fill(0, .42f, 1, .68f);
@@ -310,6 +310,7 @@ namespace RO.Party
             if (sim.phase == CPhase.End && !celebrated)
             {
                 celebrated = true;
+                Quests.Report(QuestSim.Kind.PlayParty);
                 again.gameObject.SetActive(true);
                 again.gameObject.AddComponent<Pop>();
                 Confetti.Burst(App.I.Canvas.transform, 160);

@@ -171,6 +171,7 @@ namespace RO.Party
                 }
                 case TPhase.End:
                 {
+                    Quests.Report(QuestSim.Kind.PlayParty);
                     string w = sim.winner < 0 ? "Berabere!" : TabuSim.TeamNames[sim.winner] + " takım kazandı!";
                     var t = UI.Stroke(UI.Txt(page, w, 96, sim.winner < 0 ? Color.white : TeamColor(sim.winner)), new Color(0, 0, 0, .45f), 4);
                     t.rectTransform.Fill(0, .55f, 1, .85f, 20, 0, 20, 0);

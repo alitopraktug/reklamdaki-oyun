@@ -198,6 +198,7 @@ namespace RO.Town
         void Collect()
         {
             int got = sim.Collect(Now);
+            if (got > 0) Quests.Report(QuestSim.Kind.Collect);
             if (got <= 0) { Toast.Show(sim.PerHour <= 0 ? "Önce altın üreten bir bina kur." : "Altınlar birikiyor, biraz sonra gel."); return; }
             Sfx.Play("coin");
             Toast.Show("+" + got + " altın toplandı!");
@@ -210,10 +211,8 @@ namespace RO.Town
         {
             int got = sim.OpenChest(Monetize.Today);
             if (got <= 0) { Toast.Show("Hediye sandığı yarın yeniden dolacak."); return; }
-            Sfx.Play("magic");
-            Toast.Show("Hediye sandığı: +" + got + " altın!");
-            Confetti.Burst(App.I.Canvas.transform, 90);
             Persist();
+            RewardShow.Play("Kasabanın hediye sandığı", got, false, RefreshAll);
             RefreshAll();
         }
 
@@ -222,10 +221,8 @@ namespace RO.Town
             int lvl = sim.NextMilestone;
             int got = sim.ClaimMilestone();
             if (got <= 0) { Toast.Show(lvl > 0 ? "Kasaba seviyesi " + lvl + " olunca ödül açılır." : "Bütün ödülleri aldın!"); return; }
-            Sfx.Play("magic");
-            Toast.Show("Kasaba seviyesi " + lvl + " ödülü: +" + got + " altın!");
-            Confetti.Burst(App.I.Canvas.transform, 120);
             Persist();
+            RewardShow.Play("Kasaba seviyesi " + lvl + " ödülü", got, true, RefreshAll);
             RefreshAll();
         }
 

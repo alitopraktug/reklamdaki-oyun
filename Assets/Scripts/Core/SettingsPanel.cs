@@ -83,15 +83,27 @@ namespace RO
             var t = UI.Txt(row.transform, label, 50, Color.white, TextAnchor.MiddleLeft);
             t.rectTransform.Fill(0, 0, 1, 1, 40, 0, 300, 0);
 
+            // gerçek anahtar: yuvarlak ray, kayan beyaz topuz; açıkken yeşil
             Button btn = null;
+            Image track = null;
+            RectTransform knob = null;
+            Text state = null;
             void Paint()
             {
                 bool on = get();
-                btn.GetComponent<Image>().sprite = Art.Ui(on ? "Green" : "Grey", "button_rectangle_depth_gradient");
-                btn.GetComponentInChildren<Text>().text = on ? "AÇIK" : "KAPALI";
+                track.color = on ? Art.Hex("#33D17A") : Art.Hex("#5A6278");
+                knob.anchoredPosition = new Vector2(on ? 52 : -52, 0);
+                state.text = on ? "AÇIK" : "KAPALI";
+                state.color = on ? Art.Hex("#B9F5CF") : new Color(1, 1, 1, .5f);
             }
-            btn = UI.Btn(row.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), "", 42, UI.Ink, () => { set(!get()); Paint(); });
-            btn.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -24, 4, 240, 104);
+            btn = UI.Btn(row.transform, Art.RoundRect("switch", 128, 64, 32, Color.white, Color.white, Art.Hex("#0B1D63"), 4), null, 0, Color.white, () => { set(!get()); Paint(); }, false);
+            btn.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -30, 0, 200, 96);
+            track = btn.GetComponent<Image>();
+            var kn = UI.Img(btn.transform, Art.Dot(), Color.white, "knob");
+            knob = kn.rectTransform;
+            knob.At(.5f, .5f, .5f, .5f, 0, 0, 80, 80);
+            state = UI.Txt(row.transform, "", 30, Color.white, TextAnchor.MiddleRight);
+            state.rectTransform.Fill(0, 0, 1, 1, 0, 0, 250, 0);
             Paint();
         }
 

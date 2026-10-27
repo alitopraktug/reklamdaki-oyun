@@ -19,7 +19,7 @@ namespace RO
         public const int MaxLevels = 30;
 
         /// Anahtar bulutta "büyük olan kazanır" kuralıyla mı birleşir (ilerleme hiç geri gitmez)?
-        public static bool IsMonotonic(string key) => key.StartsWith("prog_") || key.StartsWith("stars_") || key == "townWelcome" || key == "supporter" || key == "supThanks" || key.StartsWith("chest_");
+        public static bool IsMonotonic(string key) => key.StartsWith("prog_") || key.StartsWith("stars_") || key == "townWelcome" || key == "supporter" || key == "supThanks" || key.StartsWith("chest_") || key.StartsWith("bossset_");
 
         public static IEnumerable<string> IntKeys()
         {
@@ -32,6 +32,7 @@ namespace RO
             // giriş serisi (en yeni kayıt kazanır)
             yield return "dailyDay";
             yield return "dailyLast";
+            for (int w = 0; w < 3; w++) yield return "bossset_" + w;
             foreach (var g in GameIds)
             {
                 yield return "prog_" + g;

@@ -341,6 +341,7 @@ namespace RO
 
             ContinueCard();
             DailyStrip();
+            QuestCard();
 
             SectionLabel("KASABAN");
             TownCard(Games.Find(g => g.id == "town"));
@@ -348,6 +349,7 @@ namespace RO
             CarsCard(Games.Find(g => g.id == "cars"));
             SectionLabel("TEK KİŞİLİK");
             foreach (var d in Games) if (d.id != "party" && d.id != "town" && d.id != "cars") GameCard(d);
+            BossShelf();
             SectionLabel("ARKADAŞLARLA");
             GameCard(Games.Find(g => g.id == "party"));
             TabuCard(Games.Find(g => g.id == "party"));
@@ -404,9 +406,8 @@ namespace RO
                         int got = daily.Claim(today);
                         Persist();
                         Save.Coins += got;
-                        Sfx.Play("magic"); Toast.Show((slot + 1) + ". gün ödülü: +" + got + " altın!");
-                        Confetti.Burst(Canvas.transform, slot == DailySim.Rewards.Length - 1 ? 160 : 70);
-                        RefreshMenu();
+                        bool last = slot == DailySim.Rewards.Length - 1;
+                        RewardShow.Play(last ? "7. GÜN BÜYÜK ÖDÜL!" : (slot + 1) + ". gün ödülü", got, last, RefreshMenu);
                     }, false);
                 if (now) box.gameObject.AddComponent<Breathe>();
                 var coin = UI.Img(box.transform, Art.Tile(big ? "gem_yellow" : "hud_coin"), past ? new Color(1, 1, 1, .35f) : Color.white, "c");
@@ -420,6 +421,117 @@ namespace RO
                 var save = UI.Btn(card.transform, Art.Ui("Green", "button_rectangle_depth_gradient"), (Monetize.I.sim.NeedsAd ? "Reklamla " : "") + "seriyi kurtar (" + (daily.day + 1) + ". gün)", 28, UI.Ink,
                     () => Monetize.I.Offer(Reward.Streak, 0, _ => { daily.Save(today); Persist(); Toast.Show("Serin kurtarıldı!"); RefreshMenu(); }));
                 save.GetComponent<RectTransform>().At(1, 1, 1, 1, -20, -14, 420, 64);
+            }
+        }
+
+        /// Günlük 3 görev: ilerleme çubukları, biten görevde "Al" düğmesi, üçü bitince bonus.
+        void QuestCard()
+        {
+            var q = Quests.Load();
+            Quests.Save(q);
+            var card = UI.Panel(menuContent, "quests", Art.Hex("#2E9A6A"), Art.Hex("#1D7550"), Art.Hex("#0B3A24"));
+            UI.Size(card.transform.parent, 120 + 3 * 104 + (q.AllDone ? 90 : 0));
+            var h = UI.Txt(card.transform, "GÜNLÜK GÖREVLER", 36, UI.Sun, TextAnchor.UpperLeft);
+            h.rectTransform.Fill(0, 1, 1, 1, 30, -70, 260, 20);
+            var bonus = UI.Txt(card.transform, "Üçü de: +" + QuestSim.AllBonus, 30, Color.white, TextAnchor.UpperRight);
+            bonus.rectTransform.Fill(0, 1, 1, 1, 30, -70, 30, 24);
+            for (int i = 0; i < 3; i++)
+            {
+                int ii = i;
+                var quest = q.quests[i];
+                var row = UI.Img(card.transform, Art.RoundRect("questrow", 160, 96, 36, new Color(0, 0, 0, .22f), new Color(0, 0, 0, .22f), Color.clear, 0), Color.white, "row");
+                row.rectTransform.Fill(0, 1, 1, 1, 24, -(90 + (i + 1) * 104), 24, 90 + i * 104 + 8);
+                var tx = UI.Txt(row.transform, quest.text, 32, Color.white, TextAnchor.UpperLeft);
+                tx.rectTransform.Fill(0, 0, 1, 1, 24, 40, 230, 10);
+                var bg = UI.Img(row.transform, Art.RoundRect("barbg", 64, 32, 16, Art.Hex("#06123F"), Art.Hex("#06123F"), Color.clear, 0), Color.white, "bar");
+                bg.rectTransform.Fill(0, 0, 1, 0, 24, 14, 230, -36);
+                var fh = UI.Node(bg.transform, "fh").Fill(0, 0, 1, 1, 4, 4, 4, 4);
+                var fill = UI.Img(fh, Art.RoundRect("barfill", 64, 32, 12, Art.Hex("#FFE27A"), Art.Hex("#F0A800"), Color.clear, 0), Color.white, "f");
+                fill.rectTransform.Fill(0, 0, Mathf.Clamp01(q.progress[i] / (float)quest.goal), 1);
+                if (q.Claimed(i))
+                {
+                    var ok = UI.Txt(row.transform, "Alındı", 32, new Color(1, 1, 1, .6f), TextAnchor.MiddleRight);
+                    ok.rectTransform.Fill(0, 0, 1, 1, 0, 0, 30, 0);
+                }
+                else if (q.CanClaim(i))
+                {
+                    var b = UI.Btn(row.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Al +" + QuestSim.Reward, 32, UI.Ink, () =>
+                    {
+                        var qq = Quests.Load();
+                        int got = qq.Claim(ii);
+                        Quests.Save(qq);
+                        Save.Coins += got;
+                        RewardShow.Play("Görev tamam!", got, false, RefreshMenu);
+                    });
+                    b.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -14, 2, 200, 76);
+                    b.gameObject.AddComponent<Breathe>();
+                }
+                else
+                {
+                    var pr = UI.Txt(row.transform, q.progress[i] + "/" + quest.goal, 34, UI.Sun, TextAnchor.MiddleRight);
+                    pr.rectTransform.Fill(0, 0, 1, 1, 0, 0, 40, 0);
+                }
+            }
+            if (q.AllDone)
+            {
+                bool can = q.CanClaimBonus;
+                var b = UI.Btn(card.transform, Art.Ui(can ? "Yellow" : "Grey", "button_rectangle_depth_gradient"), can ? "Üçünü de bitirdin! +" + QuestSim.AllBonus : "Yarın yeni görevler", 36, UI.Ink, () =>
+                {
+                    var qq = Quests.Load();
+                    int got = qq.ClaimBonus();
+                    Quests.Save(qq);
+                    if (got <= 0) return;
+                    Save.Coins += got;
+                    RewardShow.Play("Günün bütün görevleri!", got, true, RefreshMenu);
+                });
+                b.GetComponent<RectTransform>().Fill(0, 0, 1, 0, 24, 20, 24, -96);
+                if (can) b.gameObject.AddComponent<Breathe>();
+            }
+        }
+
+        static readonly string[] SoloGames = { "pin", "run", "shoot", "sort", "bee" };
+
+        /// Boss koleksiyonu: 5 oyun × 3 dünya. Yenilen boss renkli, yenilmeyen gölge.
+        /// Bir dünyanın beş bossu da yenilince o dünya için bir kerelik 300 altın.
+        void BossShelf()
+        {
+            int owned = 0;
+            foreach (var g in SoloGames) foreach (int lv in new[] { 9, 19, 29 }) if (Save.Stars(g, lv) > 0) owned++;
+            SectionLabel("BOSS KOLEKSİYONU · " + owned + "/15");
+            var card = UI.Panel(menuContent, "bosses", Art.Hex("#5A1E4A"), Art.Hex("#3A0F2E"), Art.Hex("#1F0A1F"));
+            UI.Size(card.transform.parent, 3 * 170 + 60);
+            for (int w = 0; w < 3; w++)
+            {
+                int lv = 9 + w * 10;
+                var kind = BossView.For(lv);
+                int beaten = 0;
+                foreach (var g in SoloGames) if (Save.Stars(g, lv) > 0) beaten++;
+                var row = UI.Node(card.transform, "world" + w).Fill(0, 1, 1, 1, 24, -(30 + (w + 1) * 170), 24, 30 + w * 170 + 10);
+                var name = UI.Txt(row, Theme.Get(lv).name + "\n" + kind.name, 28, beaten > 0 ? UI.Sun : new Color(1, 1, 1, .45f), TextAnchor.MiddleLeft);
+                name.rectTransform.Fill(0, 0, 0, 1, 6, 0, -230, 0);
+                for (int gi = 0; gi < SoloGames.Length; gi++)
+                {
+                    bool got = Save.Stars(SoloGames[gi], lv) > 0;
+                    var slot = UI.Img(row, Art.RoundRect("bossslot", 96, 96, 30, new Color(0, 0, 0, .3f), new Color(0, 0, 0, .3f), got ? UI.Sun : new Color(1, 1, 1, .15f), 4), Color.white, "slot");
+                    slot.rectTransform.At(0, .5f, 0, .5f, 240 + gi * 150, 0, 136, 136);
+                    var im = UI.Img(slot.transform, Art.Enemy(kind.rest), got ? kind.tint : new Color(0, 0, 0, .75f), "boss");
+                    im.rectTransform.Fill(0, 0, 1, 1, 14, 14, 14, 14);
+                    var gt = UI.Txt(slot.transform, Games.Find(x => x.id == SoloGames[gi]).title.Split(' ')[0], 20, got ? Color.white : new Color(1, 1, 1, .35f), TextAnchor.LowerCenter);
+                    gt.rectTransform.Fill(0, 0, 1, 1, 0, -26, 0, 0);
+                }
+                string key = "bossset_" + w;
+                if (beaten == SoloGames.Length && PlayerPrefs.GetInt(key, 0) == 0)
+                {
+                    int ww = w;
+                    var b = UI.Btn(row, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "+300", 32, UI.Ink, () =>
+                    {
+                        PlayerPrefs.SetInt("bossset_" + ww, 1);
+                        Save.Coins += 300;
+                        RewardShow.Play(Theme.Get(ww * 10).name + " bossları toplandı!", 300, true, RefreshMenu);
+                    });
+                    b.GetComponent<RectTransform>().At(0, .5f, 0, .5f, 6, -50, 200, 64);
+                    b.gameObject.AddComponent<Breathe>();
+                }
             }
         }
 
@@ -494,9 +606,7 @@ namespace RO
                 {
                     PlayerPrefs.SetInt("chest_" + d.id, opened + 1);
                     Save.Coins += StarChest.Reward;
-                    Sfx.Play("magic"); Toast.Show(d.title + " yıldız sandığı: +" + StarChest.Reward + " altın!");
-                    Confetti.Burst(Canvas.transform, 80);
-                    RefreshMenu();
+                    RewardShow.Play(d.title + " yıldız sandığı", StarChest.Reward, false, RefreshMenu);
                 });
                 chest.GetComponent<RectTransform>().At(1, .5f, 1, .5f, -224, 2, 200, 76);
                 chest.gameObject.AddComponent<Breathe>();
@@ -793,6 +903,9 @@ namespace RO
             bool bossLevel = BossView.IsGiant(level);
             if (bossLevel) { r *= BossView.RewardMul; text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
             if (BossBadge.Current != null) BossBadge.Current.Defeat();
+            Quests.Report(QuestSim.Kind.WinGame, 1, id);
+            Quests.Report(QuestSim.Kind.EarnStars, stars);
+            if (bossLevel) Quests.Report(QuestSim.Kind.BeatBoss);
             Save.Coins += r;
             StartCoroutine(Later(0.55f, () =>
             {

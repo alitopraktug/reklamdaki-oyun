@@ -107,7 +107,7 @@ namespace RO.Party
                 var fh = UI.Node(barBg.transform, "fill").Fill(0, 0, 1, 1, 4, 4, 4, 4);
                 z.bar = UI.Img(fh, Art.RoundRect("pbarfill", 64, 32, 12, Color.white, Color.white, Color.clear, 0), col, "fill");
                 z.bar.rectTransform.Fill(0, 0, 0, 1);
-                z.score = UI.Txt(z.inner, "", 46, Color.white);
+                z.score = UI.Txt(z.inner, "", n == 4 ? 64 : 84, Color.white);
                 z.score.rectTransform.Fill(0, 0, 1, 0, 0, -20, 0, -90);
                 zones.Add(z);
             }
@@ -174,6 +174,7 @@ namespace RO.Party
             if (sim.phase == Phase.End && !celebrated)
             {
                 celebrated = true;
+                Quests.Report(QuestSim.Kind.PlayParty);
                 again.gameObject.SetActive(true);
                 again.gameObject.AddComponent<Pop>();
                 Confetti.Burst(App.I.Canvas.transform, 160);

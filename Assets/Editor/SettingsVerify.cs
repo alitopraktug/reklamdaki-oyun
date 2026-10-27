@@ -83,6 +83,22 @@ public static class SettingsVerify
         Check("chest progress bar", Mathf.Approximately(StarChest.Progress(20, 1), 5 / 15f) && StarChest.Progress(15, 0) == 1);
         Check("opened chests never go back in the cloud", SaveSnapshot.IsMonotonic("chest_pin") && SaveSnapshot.IntKeys().Contains("chest_bee"));
 
+        // günlük görevler
+        var q = new QuestSim(900, "");
+        Check($"3 quests a day ({string.Join(" / ", q.quests.Select(x => x.text))})", q.quests.Length == 3 && q.quests.Select(x => x.text).Distinct().Count() == 3);
+        Check("same quests for everyone on a day", new QuestSim(900, "").quests.Select(x => x.text).SequenceEqual(q.quests.Select(x => x.text)));
+        Check("quests change over a week", Enumerable.Range(900, 7).Select(d => string.Join("|", QuestSim.For(d).Select(x => x.text))).Distinct().Count() >= 4);
+        for (int i = 0; i < 3; i++) for (int k = 0; k < 10; k++) q.Event(q.quests[i].kind, 1, q.quests[i].game);
+        Check("quests complete and cap at goal", Enumerable.Range(0, 3).All(i => q.Done(i) && q.progress[i] == q.quests[i].goal));
+        int qr = q.Claim(0) + q.Claim(0) + q.Claim(1) + q.Claim(2);
+        Check($"each quest pays once ({qr})", qr == 3 * QuestSim.Reward && q.AllDone && q.ClaimBonus() == QuestSim.AllBonus && q.ClaimBonus() == 0);
+        var q2 = new QuestSim(900, q.Serialize());
+        Check("quest save roundtrip, resets next day", q2.AllDone && !new QuestSim(901, q.Serialize()).Done(0));
+        var gq = new QuestSim(900, "");
+        int gi = System.Array.FindIndex(gq.quests, x => x.kind == QuestSim.Kind.WinGame);
+        if (gi >= 0) { gq.Event(QuestSim.Kind.WinGame, 1, "baska"); Check("game quest counts only its game", gq.progress[gi] == 0); }
+        Check("reward show chest pictures", RewardShow.Chest(false) != null && RewardShow.Chest(true) != null);
+
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
         if (Application.isBatchMode && bad > 0) EditorApplication.Exit(2);

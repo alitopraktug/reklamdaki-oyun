@@ -180,6 +180,11 @@ public class QaDriver : MonoBehaviour
         ConsentPanel.Show(app.Canvas.transform, null); yield return Wait(0.6f); Shot("menu_06_consent");
         foreach (var m in FindObjectsByType<Modal>()) m.Close();
         yield return Wait(0.5f);
+        var rs = RewardShow.Play("7. GÜN BÜYÜK ÖDÜL!", 500, true, null);
+        yield return Wait(0.8f); Shot("menu_07_reward_a");
+        rs.OnPointerDown(null);
+        yield return Wait(0.9f); Shot("menu_08_reward_b");
+        yield return Wait(2.5f);
     }
 
     IEnumerator Game(App app, GameDef d)

@@ -618,6 +618,8 @@ namespace RO.Cars
         void ShowResult()
         {
             int got = g.Finish(current.id, race.stars);
+            if (race.stars > 0) Quests.Report(QuestSim.Kind.WinRace);
+            if (race.stars > 0 && GarageSim.IsBoss(current.id)) Quests.Report(QuestSim.Kind.BeatBoss);
             Persist();
             resultRoot = UI.Node(App.I.Canvas.transform, "RaceResult").Fill(0, 0, 1, 1);
             var dim = UI.Img(resultRoot, null, new Color(0.02f, 0.06f, 0.2f, 0.75f), "dim");
