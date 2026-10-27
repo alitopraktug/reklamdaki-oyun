@@ -74,7 +74,8 @@ namespace RO.War
         readonly float[] sellArmed = new float[AgeWarSim.TowerSlots];   // satış için ikinci dokunuşu bekleme süresi
         Button evoBtn, specialBtn;
         int shownAge = -1, shownEnemyAge = -1, hintedFocus = -1;
-        float hintCd = 8;
+        float hintCd = 8, alarmCd;
+        bool gunSaid;
         const float PanelH = 580;
 
         public void Begin(int lvl)
@@ -132,7 +133,7 @@ namespace RO.War
             sim = new AgeWarSim(level, Random.Range(1, int.MaxValue), isLong);
             sim.Died += OnDied;
             sim.Hit += OnHit;
-            sim.Evolved += side => { if (side == 0) { Sfx.Play("magic", .9f, .9f); App.I.Shake(.4f); Toast.Show(AgeWarSim.Ages[sim.age] + "'na geçtin!"); } else Toast.Show("Düşman " + AgeWarSim.Ages[sim.enemyAge] + "'na geçti!"); };
+            sim.Evolved += side => { if (side == 0) { Sfx.Play("magic", .9f, .9f); App.I.Shake(.4f); Toast.Show(AgeWarSim.AgesTo[sim.age] + " geçtin!"); } else Toast.Show("Düşman " + AgeWarSim.AgesTo[sim.enemyAge] + " geçti!"); };
             sim.Special += OnSpecial;
             sim.TowerShot += OnTowerShot;
             sim.WaveStarted += () => { Toast.Show("Düşman dalgası geliyor!"); Sfx.Play("hurt", .5f, 1.4f); App.I.Shake(.3f); };
@@ -141,7 +142,7 @@ namespace RO.War
             sim.Ended += win =>
             {
                 string took = Mathf.FloorToInt(sim.t / 60) + " dk " + Mathf.FloorToInt(sim.t % 60) + " sn";
-                if (win) App.I.Win("war", level, AgeWarSim.Levels, sim.boss ? "Boss üssü yıkıldı!" : "Zafer!", (longWar ? "Uzun savaş, " : "") + took + ": " + sim.kills + " düşman yendin, " + AgeWarSim.Ages[sim.age] + "'na ulaştın.", longWar ? LongReward : ShortReward, sim.Stars);
+                if (win) App.I.Win("war", level, AgeWarSim.Levels, sim.boss ? "Boss üssü yıkıldı!" : "Zafer!", (longWar ? "Uzun savaş, " : "") + took + ": " + sim.kills + " düşman yendin, " + AgeWarSim.AgesTo[sim.age] + " ulaştın.", longWar ? LongReward : ShortReward, sim.Stars);
                 else App.I.Lose("Üssün yıkıldı. Tecrübe topla, çağ atla; düşmanın yolladığına karşı asker gönder.");
             };
             BuildWorld();
@@ -389,13 +390,21 @@ namespace RO.War
             }
             if (from == null && to != null && to.side == 0 && views.TryGetValue(to, out var gv))
             {
-                // düşman üs topu
+                // düşman üs topu (ilk atışta bir kez tanıtılır)
+                if (!gunSaid) { gunSaid = true; Toast.Show("Düşman üssünün topu yakına gelen askeri vurur!"); }
                 Shoot(new Vector3(X(AgeWarSim.Length - AgeWarSim.BaseRange * .45f), baseTop[1] + .6f, 0), gv.body.transform.position, to, sim.enemyAge);
             }
             if (to == null && from != null)
             {
                 baseShake[1 - from.side] = .25f;
                 App.I.Shake(.08f);
+                if (from.side == 1 && alarmCd <= 0)
+                {
+                    // üs saldırı altında: uyarı ve kalan can (en sık 6 sn'de bir)
+                    alarmCd = 6;
+                    Haptics.Buzz();
+                    Toast.Show("Üssün saldırı altında! Can %" + Mathf.CeilToInt(100 * sim.baseHp / sim.baseMax));
+                }
             }
         }
 
@@ -484,6 +493,7 @@ namespace RO.War
             sim.Step(dt);
             StepFlyers(dt);
             BaseEffects(dt);
+            alarmCd -= dt;
             for (int i = 0; i < sellArmed.Length; i++) sellArmed[i] = Mathf.Max(0, sellArmed[i] - dt);
             CounterHint(dt);
             Refresh(false);
@@ -543,7 +553,7 @@ namespace RO.War
             int ef = sim.RecentFocus();   // son yollananlara bakar; ölmüş eski askerler yanıltmaz
             if (ef < 0 || ef == hintedFocus || hintCd > 0) return;
             hintedFocus = ef;
-            hintCd = 12;
+            hintCd = 25;
             Toast.Show("Düşman çok " + AgeWarSim.Groups[ef] + " yolluyor: " + AgeWarSim.Groups[AgeWarSim.CounterOf(ef)] + " gönder!");
         }
 
@@ -552,6 +562,7 @@ namespace RO.War
             if (shownAge != sim.age) { shownAge = sim.age; BuildBase(playerBase, sim.age, false); BuildScenery(sim.age); }
             if (shownEnemyAge != sim.enemyAge) { shownEnemyAge = sim.enemyAge; BuildBase(enemyBase, sim.enemyAge, true); }
             myHp.Fill(0, 0, Mathf.Clamp01(sim.baseHp / sim.baseMax), 1);
+            myHp.GetComponent<Image>().color = baseShake[0] > 0 && Mathf.Sin(t * 30) > 0 ? Art.Hex("#FF5A4E") : Art.Hex("#3EA6FF");
             enemyHp.Fill(1 - Mathf.Clamp01(sim.enemyBaseHp / sim.enemyBaseMax), 0, 1, 1);
             ageText.text = "Sen: " + AgeWarSim.Ages[sim.age];
             enemyAgeText.text = "Düşman: " + AgeWarSim.Ages[sim.enemyAge];

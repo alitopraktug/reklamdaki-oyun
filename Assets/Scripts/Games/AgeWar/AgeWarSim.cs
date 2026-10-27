@@ -42,6 +42,8 @@ namespace RO.War
     {
         public const float Length = 100, BaseRange = 6, BaseHp = 1000;
         public static readonly string[] Ages = { "Taş Devri", "Orta Çağ", "Barut Çağı", "Gelecek" };
+        /// "...'a geçtin" gibi cümleler için yönelme hâli.
+        public static readonly string[] AgesTo = { "Taş Devri'ne", "Orta Çağ'a", "Barut Çağı'na", "Gelecek'e" };
         public static readonly string[] Specials = { "Meteor Yağmuru", "Ok Yağmuru", "Top Ateşi", "Lazer" };
         public static readonly int[] EvolveXp = { 200, 600, 1400 };
 
