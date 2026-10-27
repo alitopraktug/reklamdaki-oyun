@@ -914,7 +914,7 @@ namespace RO
             bool first = Save.Complete(id, level, stars);
             // ilk kazanış ilerledikçe artar (30. bölüm ≈ 1.9 kat); tekrarda yeni kazanılan her yıldız yarım ödül
             int scaled = Mathf.RoundToInt(reward * (1 + 0.03f * level));
-            int r = first ? scaled + (stars - 1) * 5 : 15 + 5 * stars + Mathf.Max(0, stars - before) * scaled / 2;
+            int r = first ? scaled + (stars - 1) * 5 : 5 + 2 * stars + Mathf.Max(0, stars - before) * scaled / 2;
             // boss bölümü (her dünyanın 10. bölümü): üç kat altın
             bool bossLevel = BossView.IsGiant(level);
             // kasabanın güçleri: Fırın bölüm altınını, Maden boss ödülünü artırır

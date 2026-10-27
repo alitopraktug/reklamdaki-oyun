@@ -6,6 +6,7 @@ namespace RO.Run
     /// Ordu Koşusu'nun 3D görünümü. Kurallar RunSim'de; burada kamera, sahne, ordu ve girdi var.
     public class RunGame : MonoBehaviour, IMiniGame, IRevivable
     {
+        bool bossHint;
         const float RoadHalf = RoadKit.RoadHalf;
 
         public bool AutoPlay; // ekran görüntüsü testleri için
@@ -204,6 +205,13 @@ namespace RO.Run
         void HandleInput()
         {
             if (sim.state == RunState.End) { dragging = false; return; }
+            // dev savaşında her dokunuş ek vuruş
+            if (sim.state == RunState.Boss && !bossHint) { bossHint = true; Toast.Show("Ekrana dokun, deve sen de vur!"); }
+            if (sim.state == RunState.Boss && Input.GetMouseButtonDown(0) && !App.I.PointerOverUI() && sim.BossTap())
+            {
+                Sfx.Play("bump", .5f, 1.2f + Random.value * .3f);
+                App.I.Shake(.1f);
+            }
             if (Input.GetMouseButtonDown(0) && !App.I.PointerOverUI())
             {
                 dragging = true;

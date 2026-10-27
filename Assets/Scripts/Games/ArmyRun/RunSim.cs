@@ -104,6 +104,21 @@ namespace RO.Run
             }
         }
 
+        /// Dev savaşında ekrana dokunmak deve ek vuruş yapar (en çok canının %20'si kadar): savaş seyirlik kalmasın.
+        public int tapDamage;
+        public bool BossTap()
+        {
+            if (state != RunState.Boss || boss <= 0) return false;
+            int cap = bossMax / 5;
+            if (tapDamage >= cap) return false;
+            int d = Math.Min(Math.Max(1, bossMax / 150), cap - tapDamage);
+            tapDamage += d;
+            boss -= d;
+            BossTick?.Invoke();
+            if (boss <= 0) { boss = 0; End(true, null); }
+            return true;
+        }
+
         /// En iyi oyunla devin önüne gelinebilecek ordu (RunLevels.Create hesaplar) ve oyuncunun gerçekte getirdiği.
         public int par = 1, preFight;
 
@@ -211,12 +226,12 @@ namespace RO.Run
             var r = new System.Random(level * 7349 + 11 + salt * 104729);
             int k = level - Defs.Length;                 // 0..11
             bool giant = level % 10 == 9;   // dev boss bölümü: daha uzun yol, daha büyük ordu, daha güçlü dev
-            float end = (74 + k * 4) * (giant ? 1.35f : 1f);
+            float end = (90 + k * 5) * (giant ? 1.35f : 1f);
             int c = 3 + r.Next(5);
             int start = c;
             var items = new List<Item>();
             bool lastFull = false;
-            for (float z = 8; z < end - 7; z += 5.5f + (float)r.NextDouble() * 1.5f)
+            for (float z = 8; z < end - 7; z += 7f + (float)r.NextDouble() * 2f)   // kapı yazısını okumaya zaman kalsın
             {
                 double roll = r.NextDouble();
                 if (roll < 0.58 || items.Count == 0)
@@ -255,6 +270,8 @@ namespace RO.Run
         static Gate Good(int c, System.Random r)
         {
             if (c < 60 && r.NextDouble() < 0.55) return new Gate { op = Op.Mul, v = 2 + (r.NextDouble() < 0.3 ? 1 : 0) };
+            // büyük orduda da arada bir çarpan: reklamdaki "ekran dolar" anı (2000 askere kadar)
+            if (c >= 150 && c < 2000 && r.NextDouble() < 0.2) return new Gate { op = Op.Mul, v = 2 + (r.NextDouble() < 0.3 ? 1 : 0) };
             if (c >= 150) return new Gate { op = Op.Add, v = Round(c * (0.15 + r.NextDouble() * 0.25)) };
             if (r.NextDouble() < 0.4) return new Gate { op = Op.Mul, v = 2 };
             return new Gate { op = Op.Add, v = Round(5 + c * (0.3 + r.NextDouble() * 0.5)) };
