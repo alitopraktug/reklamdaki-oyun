@@ -5,7 +5,8 @@ using UnityEditor;
 using UnityEngine;
 
 /// Çağlar Boyu Savaş: iyi oynayan bot her savaşı kazanmalı, hiç çağ atlamayan tembel bot ileri savaşları kaybetmeli;
-/// çağ atlama, özel saldırı, öldürme ödülü, nüfus sınırı, kuleler, 4. asker ve düşmanın karşı asker seçmesi.
+/// çağ atlama, özel saldırı, öldürme ödülü, nüfus sınırı, kuleler, 4. asker, düşmanın karşı asker seçmesi,
+/// dalgalar, düşman üs topu, uzatma ve uzun savaş.
 public static class AgeWarVerify
 {
     [MenuItem("Reklamdaki Oyun/Çağlar Boyu Savaşı doğrula")]
@@ -23,7 +24,9 @@ public static class AgeWarVerify
         Check("buying costs gold and spawns at our base", (int)s.gold == g0 - AgeWarSim.Units[0][0].cost && s.Population(0) == 1);
         s.gold = 100000;
         for (int i = 0; i < 40; i++) s.Buy(0);
-        Check("population cap", s.Population(0) == AgeWarSim.MaxPop && !s.CanBuy(0));
+        Check("population cap", s.Population(0) == AgeWarSim.MaxPop && !s.CanBuy(0) && s.BuyBlock(0).Contains("dolu"));
+        Check("legends don't count toward the cap, at most 2", s.CanBuy(3) && s.Buy(3) && s.Buy(3) && !s.CanBuy(3) && s.Population(0) == AgeWarSim.MaxPop + 2 && s.Legends(0) == AgeWarSim.MaxLegends);
+        Check("buy refusal says why", new AgeWarSim(0, 1).BuyBlock(3).Contains("Altın"));
         s.xp = AgeWarSim.EvolveXp[0];
         Check("evolve with enough xp", s.CanEvolve && s.Evolve() && s.age == 1 && s.xp == 0 && !s.CanEvolve);
         Check("units get stronger every age", AgeWarSim.Units[3][0].hp > AgeWarSim.Units[2][0].hp && AgeWarSim.Units[2][0].hp > AgeWarSim.Units[1][0].hp && AgeWarSim.Units[1][0].hp > AgeWarSim.Units[0][0].hp);
@@ -67,6 +70,41 @@ public static class AgeWarVerify
         early.Step(1 / 30f);
         Check("enemy builds towers in later battles only", e.towers[1][0] != null && early.towers[1][0] == null);
 
+        // dalgalar: 3. savaştan itibaren, belli aralıklarla
+        int WavesIn(int level, float secs)
+        {
+            var w = new AgeWarSim(level, 1);
+            for (int i = 0; i < secs * 30 && w.state == WState.Play; i++) { w.gold = 0; w.baseHp = w.baseMax; w.Step(1 / 30f); }   // yalnızca dalgaları say
+            return w.waves;
+        }
+        Check($"no enemy waves in the first 2 battles ({WavesIn(1, 100)})", WavesIn(0, 100) == 0 && WavesIn(1, 100) == 0);
+        Check($"enemy waves from battle 3 ({WavesIn(2, 100)} in 100 s)", WavesIn(2, 100) == 2);
+
+        // düşman üs topu: 6. savaştan sonra dibine gelen askeri vurur
+        int GunHits(int level)
+        {
+            var w = new AgeWarSim(level, 1) { gold = 100000 };
+            int hits = 0;
+            w.Hit += (from, to) => { if (from == null && to != null && to.side == 0) hits++; };
+            w.Buy(1);
+            w.units[0].x = AgeWarSim.Length - AgeWarSim.BaseRange - 20;   // düşman üssünün 20 birim önünde bir nişancı
+            for (int i = 0; i < 30; i++) w.Step(1 / 30f);
+            return hits;
+        }
+        Check("enemy base gun from battle 6 hits archers at its door", GunHits(4) == 0 && GunHits(5) > 0);
+
+        // uzatma: kimse kazanamazsa iki üs de çöker, savaş biter
+        var o = new AgeWarSim(0, 1) { enemyGold = -1000000 };
+        float hp0 = o.baseHp;
+        for (int i = 0; i < (AgeWarSim.OvertimeAt + 10) * 30 && o.state == WState.Play; i++) { o.gold = 0; o.Step(1 / 30f); }
+        Check("overtime wears both bases down", o.InOvertime && o.baseHp < hp0 && o.enemyBaseHp < o.enemyBaseMax);
+        for (int i = 0; i < 400 * 30 && o.state == WState.Play; i++) { o.gold = 0; o.Step(1 / 30f); }
+        Check($"overtime always ends the battle ({o.t / 60:0.0} min)", o.state != WState.Play && o.t < AgeWarSim.OvertimeAt + 260);
+
+        // uzun savaş
+        var lw = new AgeWarSim(0, 1, true);
+        Check("long war: sturdier bases, more xp per age, long reward", lw.baseMax == AgeWarSim.BaseHp * AgeWarSim.LongBaseMul && lw.enemyBaseMax > new AgeWarSim(0, 1).enemyBaseMax * 5 && lw.EvolveNeed > new AgeWarSim(0, 1).EvolveNeed * 2 && AgeWarGame.LongReward >= AgeWarGame.ShortReward * 5);
+
         // düşman karşı asker yollar
         Check("counter table: giant vs melee, melee vs ranged, ranged vs giant", AgeWarSim.CounterOf(0) == 2 && AgeWarSim.CounterOf(1) == 0 && AgeWarSim.CounterOf(2) == 1);
         var vsMelee = EnemyMix(0);
@@ -79,10 +117,13 @@ public static class AgeWarVerify
 
         // denge: akıllı bot her savaşı 3 denemenin en az 2'sinde (boss'ta en az 1'inde) kazanmalı
         int smartWins = 0, lazyLosses = 0, lazyEarly = 0, simpleLateLosses = 0, counters = 0;
+        float shortSecs = 0, lateHp = 0;
         for (int l = 0; l < AgeWarSim.Levels; l++)
         {
             int wins = 0;
             var (won, hp, ages, secs, cnt) = Play(l, 0, 7 + l);
+            shortSecs += secs;
+            if (l >= 10) lateHp += hp;
             if (won) wins++;
             if (Play(l, 0, 1007 + l).won) wins++;
             if (Play(l, 0, 2007 + l).won) wins++;
@@ -101,6 +142,27 @@ public static class AgeWarVerify
         Check($"first battles forgiving: simple player wins {lazyEarly}/5", lazyEarly >= 3);
         Check($"later battles need real tactics: simple player loses {simpleLateLosses}/10", simpleLateLosses >= 4);
         Check($"enemy actually counters during battles ({counters} counter units)", counters >= 50);
+        Check($"short war lasts a few minutes (avg {shortSecs / AgeWarSim.Levels / 60:0.0} min)", shortSecs / AgeWarSim.Levels > 90 && shortSecs / AgeWarSim.Levels < 300);
+        Check($"later battles hurt: smart player's base ends at {lateHp / 10:P0} on average", lateHp / 10 < 0.97f);
+
+        // uzun savaş dengesi: 1., 10. ve 20. savaş, 3 deneme
+        foreach (int l in new[] { 0, 9, 19 })
+        {
+            int wins = 0;
+            float mins = 0;
+            int maxAge = 0;
+            foreach (int b in new[] { 7, 1007, 2007 })
+            {
+                var r = Play(l, 0, b + l, true);
+                if (r.won) wins++;
+                mins += r.secs / 60f / 3;
+                maxAge = Mathf.Max(maxAge, r.age);
+            }
+            bool boss = l % 10 == 9;
+            Check($"long war {l + 1}{(boss ? " BOSS" : "")}: smart wins {wins}/3, ~{mins:0.0} min, reaches {AgeWarSim.Ages[maxAge]}", wins >= (boss ? 1 : 2) && mins > 5 && mins < 22 && maxAge >= 1);
+        }
+        var lazyLong = Play(0, 2, 7, true);
+        Check($"long war never hangs: idle player's war ends in {lazyLong.secs / 60:0.0} min", lazyLong.secs < AgeWarSim.LongOvertimeAt + 300);
 
         sb.AppendLine(bad == 0 ? "VERIFY ALL OK" : "VERIFY FAILED " + bad);
         Debug.Log(sb.ToString());
@@ -141,27 +203,28 @@ public static class AgeWarVerify
         return m;
     }
 
-    /// 0 akıllı: çağ atlar, özel saldırıyı kalabalığa kullanır, kule kurup çağ atlayınca yeniler,
+    /// 0 akıllı: çağ atlar, özel saldırıyı kalabalığa kullanır, Orta Çağ'dan sonra iki kuleyi de güncel tutar, parası yetince efsane alır,
     ///   3 yakın / 2 nişancı / 1 dev / 1 efsane oranında üretir, sıranın yarısında düşmanın ordusuna karşı asker basar,
     ///   ordusu boşken pahalı asker için para biriktirmez.
     /// 1 basit: çağ atlar ama yalnızca yakın dövüşçü basar, özel ve kule kullanmaz.
     /// 2 tembel: hep en ucuz yakın dövüşçü, hiç çağ atlamaz.
-    static (bool won, float hp, int age, float secs, int counters) Play(int level, int mode, int seed)
+    static (bool won, float hp, int age, float secs, int counters) Play(int level, int mode, int seed, bool longWar = false)
     {
-        var s = new AgeWarSim(level, seed);
+        var s = new AgeWarSim(level, seed, longWar);
         int n = 0;
-        for (int i = 0; i < 60 * 600 && s.state == WState.Play; i++)
+        for (int i = 0; i < 60 * (longWar ? 1800 : 600) && s.state == WState.Play; i++)
         {
             if (mode == 1) { if (s.CanEvolve) s.Evolve(); s.Buy(0); }
             else if (mode == 0)
             {
                 if (s.CanEvolve) s.Evolve();
                 if (s.SpecialReady && s.Population(1) >= 3) s.UseSpecial();
-                for (int slot = 0; slot < (s.age >= 2 ? 2 : 1); slot++)
+                for (int slot = 0; slot < (s.age >= 1 ? 2 : 1); slot++)
                 {
                     int c = s.TowerCostFor(slot);
-                    if (c < int.MaxValue && s.gold >= c + AgeWarSim.Units[s.age][1].cost * 2) s.BuildTower(slot);
+                    if (c < int.MaxValue && s.gold >= c + AgeWarSim.Units[s.age][1].cost) s.BuildTower(slot);
                 }
+                if (s.gold >= AgeWarSim.Units[s.age][3].cost && s.CanBuy(3)) s.Buy(3);
                 int want = n % 7 < 3 ? 0 : n % 7 < 5 ? 1 : n % 7 < 6 ? 2 : 3;
                 int ef = s.Focus(1);
                 if (ef >= 0 && n % 2 == 1) want = AgeWarSim.CounterOf(ef);
@@ -172,6 +235,6 @@ public static class AgeWarVerify
             else s.Buy(0);
             s.Step(1 / 30f);
         }
-        return (s.state == WState.Won, s.baseHp / AgeWarSim.BaseHp, s.age, s.t, s.counterSpawns);
+        return (s.state == WState.Won, s.baseHp / s.baseMax, s.age, s.t, s.counterSpawns);
     }
 }

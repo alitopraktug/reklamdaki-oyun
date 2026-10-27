@@ -11,7 +11,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 **Reklamdaki Oyun'da hepsi gerçekten var. Üstelik arkadaşlarınla aynı telefonda da oynayabilirsin.**
 
 🎯 **6 oyun, 170 bölüm**
-⚔️ **Çağlar Boyu Savaş:** Asker gönder, tecrübe topla; Taş Devri’nden Geleceğe çağ atla ve düşman üssünü yık. 20 savaş, 2 dev boss.
+⚔️ **Çağlar Boyu Savaş:** Asker gönder, kule kur, düşman dalgalarına dayan; Taş Devri’nden Geleceğe çağ atla ve düşman üssünü yık. İster birkaç dakikalık **kısa savaş**, ister 4 çağın hepsini gezen **uzun savaş** (daha büyük ödül). 20 savaş, 2 dev boss.
 • **Pim Çek:** Pimleri doğru sırayla çek, altın kahramana, lav uzağa.
 • **Ordu Koşusu:** Matematik kapılarından geç, ordunu büyüt, sondaki devi yen.
 • **Silahşör:** Koş, ateş et, kapılarla güçlen, yeni silahlar kap.

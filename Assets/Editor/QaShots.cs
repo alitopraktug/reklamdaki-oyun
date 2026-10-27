@@ -262,6 +262,9 @@ public class QaDriver : MonoBehaviour
         else if (id == "war")
         {
             // bot: çağ atlar, karışık birlik gönderir, kalabalığa özel saldırı
+            // savaş kısa/uzun seçimini bekler: görüntü için kısa savaşı seç
+            if (Field(cur, "sim") == null)
+                cur.GetType().GetMethod("StartWar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(cur, new object[] { false });
             var sim = (RO.War.AgeWarSim)Field(cur, "sim");
             Time.timeScale = 3f;
             int n = 0;

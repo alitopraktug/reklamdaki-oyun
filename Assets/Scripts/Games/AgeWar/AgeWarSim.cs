@@ -75,7 +75,9 @@ namespace RO.War
         public readonly float diff;        // 0..1: düşman geliri ve çağ atlama hızı
         public readonly bool boss;
         public WState state = WState.Play;
-        public float t, gold = 60, enemyGold, specialCd, enemySpawnT = 3, baseHp = BaseHp, enemyBaseHp, enemyBaseMax;
+        public readonly bool longWar;      // uzun savaş: üsler çok daha dayanıklı, çağlar daha geç gelir, 4 çağın hepsi oynanır
+        public readonly float baseMax, xpMul;
+        public float t, gold = 60, enemyGold, specialCd, enemySpawnT = 3, baseHp, enemyBaseHp, enemyBaseMax;
         public int age, enemyAge, xp, kills;
         public readonly List<Unit> units = new List<Unit>();
         public readonly Tower[][] towers = { new Tower[TowerSlots], new Tower[TowerSlots] };   // [taraf][yuva]
@@ -90,27 +92,70 @@ namespace RO.War
         public event Action<Tower, Unit> TowerShot;   // kule, vurulan
         public event Action<int, int> TowerChanged;   // taraf, yuva
 
-        public AgeWarSim(int level, int seed)
+        // uzun savaş ayarları (kısa savaşa göre)
+        public const float LongBaseMul = 6, LongEnemyBase = 10, LongEnemyBaseDiff = 1, LongXpMul = 2.5f, LongEnemyAgeMul = 2.2f;
+        public const float LongEnemyIncome = 0.7f, LongBossIncome = 0.75f, LongBossBase = 1.1f, LongAngerPer10Min = 0.3f;
+
+        // baskı: düşman dalgaları, düşman üs topu, uzatma
+        public const float WaveFirst = 35, WaveEvery = 45, WaveGold = 6, LongTimeMul = 1.6f;
+        public const int WaveFromLevel = 2, GunFromLevel = 5;
+        public const float GunRange = 24, GunRate = 1.2f, GunDmgMul = 1.5f;
+        public const float OvertimeAt = 300, LongOvertimeAt = 960, OvertimeRate = 0.004f;   // uzatmada iki üs de saniyede canının %0,4'ünü kaybeder
+        public const int MaxLegends = 2;   // efsaneler nüfusa sayılmaz ama aynı anda en fazla 2 tane
+
+        public AgeWarSim(int level, int seed, bool longWar = false)
         {
             this.level = level;
+            this.longWar = longWar;
             diff = Math.Min(1f, level / 19f);
             boss = level % 10 == 9;   // diğer oyunlardaki gibi 10. ve 20. savaş
             rnd = new Random(seed);
-            enemyBaseMax = enemyBaseHp = BaseHp * (boss ? 1.5f : 1f) * (0.6f + diff * 0.9f);
+            baseMax = baseHp = BaseHp * (longWar ? LongBaseMul : 1f);
+            xpMul = longWar ? LongXpMul : 1f;
+            enemyBaseMax = enemyBaseHp = BaseHp * (boss ? (longWar ? LongBossBase : 1.5f) : 1f) * (longWar ? LongEnemyBase * (1 + diff * LongEnemyBaseDiff) : 0.6f + diff * 0.9f);
+            waveT = WaveFirst * (longWar ? LongTimeMul : 1f);
         }
+
+        public int waves, waveLeft;
+        public float waveT;
+        readonly float[] gunCd = new float[2];
+        readonly List<int> recent = new List<int>();   // düşmanın son yolladığı asker türleri (ipucu için)
+        public event Action WaveStarted;
+        public event Action Overtime;
+        bool overtimeSaid;
+
+        public float OvertimeStart => longWar ? LongOvertimeAt : OvertimeAt;
+        public bool InOvertime => t > OvertimeStart;
+        public float NextWaveIn => waveT;
+
+        public int EvolveNeed => age >= Ages.Length - 1 ? 0 : (int)(EvolveXp[age] * xpMul);
 
         float R() => (float)rnd.NextDouble();
 
         public float Income => 6 + age * 4;                       // altın/sn
-        public float EnemyIncome => (6f + enemyAge * 4.5f) * (0.5f + diff * 1.4f);   // boss fazladan gelir almaz; gücü üssünden ve devlerinden gelir
-        public bool CanEvolve => age < Ages.Length - 1 && xp >= EvolveXp[age];
-        public float EvolveProgress => age >= Ages.Length - 1 ? 1 : Math.Min(1f, xp / (float)EvolveXp[age]);
+        // boss fazladan gelir almaz; gücü üssünden ve devlerinden gelir. Uzun savaşta düşman daha yavaş kazanır ama zamanla hırslanır
+        public float EnemyIncome => (6f + enemyAge * 4.5f) * (0.5f + diff * 1.4f)
+            * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : 1f);
+        public bool CanEvolve => age < Ages.Length - 1 && xp >= EvolveNeed;
+        public float EvolveProgress => age >= Ages.Length - 1 ? 1 : Math.Min(1f, xp / (float)EvolveNeed);
         public const float SpecialCooldown = 30;
         public bool SpecialReady => specialCd <= 0;
         public int Population(int side) { int n = 0; foreach (var u in units) if (!u.dead && u.side == side) n++; return n; }
+        /// Nüfus sınırına sayılan askerler (efsaneler hariç).
+        public int Army(int side) { int n = 0; foreach (var u in units) if (!u.dead && u.side == side && u.kind != 3) n++; return n; }
+        public int Legends(int side) { int n = 0; foreach (var u in units) if (!u.dead && u.side == side && u.kind == 3) n++; return n; }
         public const int MaxPop = 14;
 
-        public bool CanBuy(int kind) => state == WState.Play && gold >= Units[age][kind].cost && Population(0) < MaxPop;
+        public bool CanBuy(int kind) => BuyBlock(kind) == null;
+
+        /// Alınamıyorsa nedeni (oyuncuya gösterilir), alınabiliyorsa null.
+        public string BuyBlock(int kind)
+        {
+            if (state != WState.Play) return "Savaş bitti.";
+            if (gold < Units[age][kind].cost) return "Altın yetmiyor: " + Units[age][kind].cost + " gerekli.";
+            if (kind == 3) return Legends(0) < MaxLegends ? null : "Aynı anda en fazla " + MaxLegends + " efsane.";
+            return Army(0) < MaxPop ? null : "Ordu dolu (" + MaxPop + "/" + MaxPop + "). Efsaneler sınıra sayılmaz.";
+        }
 
         public bool Buy(int kind)
         {
@@ -192,6 +237,38 @@ namespace RO.War
         public static readonly string[] Groups = { "yakın dövüşçü", "nişancı", "dev" };
 
         /// Bir tarafın sahadaki ordusunda en çok altın harcanan grup: 0 yakın, 1 nişancı, 2 ağır (dev ve efsane); asker yoksa -1.
+        /// Düşmanın son 6 askerinde en çok hangi grup var (ipucu için; ölmüş eski askerler yanıltmasın). Yetersizse -1.
+        public int RecentFocus()
+        {
+            if (recent.Count < 3) return -1;
+            var n = new int[3];
+            foreach (var k in recent) n[Math.Min(k, 2)]++;
+            int best = 0;
+            for (int i = 1; i < 3; i++) if (n[i] > n[best]) best = i;
+            return n[best] * 2 > recent.Count ? best : -1;
+        }
+
+        void StepGuns(float dt)
+        {
+            // yalnızca düşman üssünde: dibine dizilen nişancılar artık güvende değil (oyuncunun savunması kulelerdir)
+            if (level < GunFromLevel) return;
+            const int side = 1;
+            gunCd[side] -= dt;
+            if (gunCd[side] > 0) return;
+            Unit target = null;
+            float best = GunRange;
+            foreach (var u in units)
+            {
+                if (u.dead || u.side == side) continue;
+                float d = Math.Abs(u.x - TowerX(side));
+                if (d <= best) { best = d; target = u; }
+            }
+            if (target == null) return;
+            gunCd[side] = GunRate;
+            Hit?.Invoke(null, target);
+            Damage(null, target, (int)(Units[enemyAge][1].dmg * GunDmgMul));
+        }
+
         public int Focus(int side)
         {
             var w = new float[3];
@@ -239,15 +316,16 @@ namespace RO.War
             var u = new Unit { side = side, kind = kind, age = a, def = d, hp = d.hp, maxHp = d.hp, x = side == 0 ? BaseRange : Length - BaseRange };
             if (side == 1 && boss && kind >= 2) { u.hp = u.maxHp = d.hp * 2; }
             units.Add(u);
+            if (side == 1) { recent.Add(kind); if (recent.Count > 6) recent.RemoveAt(0); }
             Spawned?.Invoke(u);
         }
 
         public bool Evolve()
         {
             if (!CanEvolve || state != WState.Play) return false;
-            xp -= EvolveXp[age];
+            xp -= EvolveNeed;
             age++;
-            baseHp = Math.Min(BaseHp, baseHp + 250);   // çağ atlayınca üs biraz onarılır
+            baseHp = Math.Min(baseMax, baseHp + 250 * (baseMax / BaseHp));   // çağ atlayınca üs biraz onarılır
             Evolved?.Invoke(0);
             return true;
         }
@@ -275,9 +353,20 @@ namespace RO.War
             specialCd = Math.Max(0, specialCd - dt);
 
             // düşman yapay zekası: zamanla çağ atlar, altın biriktirip karışık birlik yollar
-            float evolveAt = (100 - diff * 50) * (enemyAge + 1) + (level < 4 ? 200 : 0);   // ilk savaşlarda düşman geç çağ atlar
+            float evolveAt = ((100 - diff * 50) * (enemyAge + 1) + (level < 4 ? 200 : 0)) * (longWar ? LongEnemyAgeMul : 1f);   // ilk savaşlarda düşman geç çağ atlar
             if (enemyAge < Ages.Length - 1 && t > evolveAt) { enemyAge++; Evolved?.Invoke(1); }
             enemySpawnT -= dt;
+            // dalga: düşman belli aralıklarla ek altınla birkaç askeri art arda yollar
+            waveT -= dt;
+            if (waveT <= 0 && level >= WaveFromLevel)
+            {
+                waves++;
+                waveLeft = (int)(2 + diff * 3);
+                enemyGold += EnemyIncome * WaveGold;
+                waveT = WaveEvery * (longWar ? LongTimeMul : 1f);
+                enemySpawnT = Math.Min(enemySpawnT, 0.3f);
+                WaveStarted?.Invoke();
+            }
             if (enemySpawnT <= 0 && Population(1) < MaxPop)
             {
                 // oyuncunun ordusuna bakıp karşı asker seçer
@@ -292,9 +381,20 @@ namespace RO.War
                     if (counter) counterSpawns++;
                 }
                 enemySpawnT = 1.6f + R() * 1.8f;
+                if (waveLeft > 0) { waveLeft--; enemySpawnT = 0.45f; }
             }
             EnemyTowers();
             StepTowers(dt);
+            StepGuns(dt);
+            if (InOvertime)
+            {
+                // uzatma: savaş kilitlenmesin; iki üs de çöker, üssünü iyi koruyan kazanır
+                if (!overtimeSaid) { overtimeSaid = true; Overtime?.Invoke(); }
+                enemyBaseHp -= enemyBaseMax * OvertimeRate * dt;
+                baseHp -= baseMax * OvertimeRate * dt;
+                if (enemyBaseHp <= 0) { enemyBaseHp = 0; End(true); return; }
+                if (baseHp <= 0) { baseHp = 0; End(false); return; }
+            }
 
             foreach (var u in units)
             {
@@ -371,7 +471,7 @@ namespace RO.War
         }
 
         /// Kalan üs canına göre 1-3 yıldız.
-        public int Stars => baseHp >= BaseHp * 0.7f ? 3 : baseHp >= BaseHp * 0.35f ? 2 : 1;
+        public int Stars => baseHp >= baseMax * 0.7f ? 3 : baseHp >= baseMax * 0.35f ? 2 : 1;
 
         public const int Levels = 20;
     }
