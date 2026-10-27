@@ -199,6 +199,10 @@ public class QaDriver : MonoBehaviour
             for (int i = 0; i < 8; i++) for (int l = 0; l < 1 + i % 5; l++) ts.Upgrade(i, now);
             typeof(RO.Town.TownGame).GetMethod("RefreshAll", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(tg, null);
             yield return Wait(0.8f); Shot("town_01_built");
+            typeof(RO.Town.TownGame).GetMethod("ShowSkins", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(tg, null);
+            yield return Wait(0.6f); Shot("town_02_skins");
+            foreach (var mm in FindObjectsByType<Modal>()) mm.Close();
+            yield return Wait(0.4f);
             app.ShowMenu(); yield return Wait(0.8f); yield break;
         }
         if (d.id == "party")

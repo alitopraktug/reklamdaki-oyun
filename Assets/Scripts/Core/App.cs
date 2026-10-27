@@ -432,7 +432,7 @@ namespace RO
                             Toast.Show("Serin koptu! Yeşil düğmeyle kurtarabilirsin. Yine de almak için tekrar dokun.");
                             return;
                         }
-                        int got = daily.Claim(today);
+                        int got = Town.TownPerks.Apply(Town.TownPerks.Now.ChestBonus, daily.Claim(today));
                         Persist();
                         Save.Coins += got;
                         bool last = slot == DailySim.Rewards.Length - 1;
@@ -650,7 +650,7 @@ namespace RO
                 {
                     int cur = PlayerPrefs.GetInt("chest_" + d.id, 0);
                     if (!StarChest.Ready(stars, cur)) return;   // çift dokunuşta iki kez verilmesin
-                    int prize = StarChest.RewardFor(cur);
+                    int prize = Town.TownPerks.Apply(Town.TownPerks.Now.ChestBonus, StarChest.RewardFor(cur));
                     PlayerPrefs.SetInt("chest_" + d.id, cur + 1);
                     PlayerPrefs.Save();
                     Save.Coins += prize;
@@ -703,7 +703,8 @@ namespace RO
             var t = Town.TownGame.Load();
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             int pending = t.Pending(now);
-            var info = UI.Txt(card.transform, "Seviye " + t.TownLevel + " · saatte " + Mathf.RoundToInt(t.PerHour) + " altın" + (pending > 0 ? "\n" + pending + " altın toplanmayı bekliyor" : ""), 34, Color.white, TextAnchor.MiddleLeft, false);
+            string bonus = (t.CoinBonus > 0 ? "altın +%" + Mathf.RoundToInt(t.CoinBonus * 100) + " " : "") + (t.BossBonus > 0 ? "boss +%" + Mathf.RoundToInt(t.BossBonus * 100) + " " : "") + (t.ExtraHints > 0 ? "+" + t.ExtraHints + " ipucu " : "") + (t.ExtraHearts > 0 ? "+1 can" : "");
+            var info = UI.Txt(card.transform, "Seviye " + t.TownLevel + " · saatte " + Mathf.RoundToInt(t.PerHour) + " altın" + (pending > 0 ? " · " + pending + " bekliyor" : "") + "\n" + (bonus.Length > 0 ? "Oyun bonusları: " + bonus : "Bina kur, oyunlarda güç kazan!"), 30, Color.white, TextAnchor.MiddleLeft, false);
             info.rectTransform.Fill(0, 0, 1, 0, 40, 34, 330, -90);
             var go = UI.Btn(card.transform, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "Kasabaya git", 40, UI.Ink, () => StartGame(d, 0));
             go.GetComponent<RectTransform>().At(1, 0, 1, 0, -30, 30, 290, 100);
@@ -935,7 +936,11 @@ namespace RO
             int r = first ? scaled + (stars - 1) * 5 : 15 + 5 * stars + Mathf.Max(0, stars - before) * scaled / 2;
             // boss bölümü (her dünyanın 10. bölümü): üç kat altın
             bool bossLevel = BossView.IsGiant(level);
-            if (bossLevel) { r *= BossView.RewardMul; text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
+            // kasabanın güçleri: Fırın bölüm altınını, Maden boss ödülünü artırır
+            var perks = Town.TownPerks.Now;
+            r = Town.TownPerks.Apply(perks.CoinBonus, r);
+            if (bossLevel) { r = Town.TownPerks.Apply(perks.BossBonus, r * BossView.RewardMul); text += "\nBoss ödülü ×" + BossView.RewardMul + "!"; }
+            if (perks.CoinBonus > 0 || (bossLevel && perks.BossBonus > 0)) text += "\nKasaba bonusu dahil";
             if (BossBadge.Current != null) BossBadge.Current.Defeat();
             Quests.Report(QuestSim.Kind.WinGame, 1, id);
             Quests.Report(QuestSim.Kind.EarnStars, stars);

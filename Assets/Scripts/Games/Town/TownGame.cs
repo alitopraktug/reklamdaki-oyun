@@ -105,6 +105,8 @@ namespace RO.Town
             chestText = chestBtn.GetComponentInChildren<Text>();
             mileBtn = UI.Btn(row, Art.Ui("Blue", "button_rectangle_depth_gradient"), "", 38, Color.white, ClaimMilestone);
             mileText = mileBtn.GetComponentInChildren<Text>();
+            var skin = UI.Btn(row, Art.Ui("Green", "button_rectangle_depth_gradient"), "Kostüm", 38, UI.Ink, ShowSkins);
+            var le = skin.gameObject.AddComponent<LayoutElement>(); le.flexibleWidth = 0; le.preferredWidth = 220;
         }
 
         // ------------------------------------------------------------ manzara ve arsalar
@@ -239,6 +241,36 @@ namespace RO.Town
             RefreshAll();
         }
 
+        /// Kahraman kostümleri: kasaba seviyesiyle açılır; seçilen kostümü Pim Çek, Arı Kalkanı ve Silahşör'ün kahramanı giyer.
+        void ShowSkins()
+        {
+            var m = Modal.Build(App.I.Canvas.transform, "Skins", "KOSTÜMLER", 1200);
+            m.Text("Kasaban büyüdükçe kahramanın için yeni kostümler açılır.", 36, 110, Color.white);
+            var grid = UI.Node(m.rows, "grid");
+            UI.Size(grid, 2 * 300 + 20);
+            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(250, 300); gl.spacing = new Vector2(20, 20); gl.childAlignment = TextAnchor.UpperCenter;
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = 3;
+            for (int i = 0; i < VillageSim.Skins.Length; i++)
+            {
+                int ii = i;
+                bool open = sim.SkinOpen(i), sel = TownPerks.Skin == VillageSim.Skins[i];
+                var b = UI.Btn(grid, Art.RoundRect(sel ? "skinsel" : "skincell", 128, 128, 36, Art.Hex(sel ? "#5560C8" : "#2B3FA8"), Art.Hex(sel ? "#3A43A8" : "#1B2A7A"), sel ? UI.Sun : Art.Hex("#0B1D63"), sel ? 7 : 5), null, 0, Color.white, () =>
+                {
+                    if (!sim.SkinOpen(ii)) { Toast.Show("Kasaba seviyesi " + VillageSim.SkinLevels[ii] + " olunca açılır."); return; }
+                    TownPerks.Skin = VillageSim.Skins[ii];
+                    Sfx.Play("magic");
+                    m.Close();
+                    Toast.Show(VillageSim.SkinNames[ii] + " kostüm giyildi!");
+                }, false);
+                var im = UI.Img(b.transform, Art.Char("character_" + VillageSim.Skins[i] + "_front"), open ? Color.white : new Color(0, 0, 0, .7f), "c");
+                im.rectTransform.Fill(0, 0, 1, 1, 40, 70, 40, 40);
+                var t = UI.Txt(b.transform, open ? VillageSim.SkinNames[i] : "Seviye " + VillageSim.SkinLevels[i], 30, open ? Color.white : new Color(1, 1, 1, .6f), TextAnchor.LowerCenter);
+                t.rectTransform.Fill(0, 0, 1, 1, 0, 16, 0, 0);
+            }
+            m.Fit();
+        }
+
         void Persist()
         {
             Save.Coins = sim.coins;
@@ -273,10 +305,10 @@ namespace RO.Town
             collectText.text = p > 0 ? "Topla +" + p : "Topla";
             collectBtn.GetComponent<Image>().sprite = Art.Ui(p > 0 ? "Green" : "Grey", "button_rectangle_depth_gradient");
             bool chest = sim.ChestReady(Monetize.Today);
-            chestText.text = chest ? "Hediye sandığı +" + sim.ChestReward : "Sandık yarın";
+            chestText.text = chest ? "Sandık +" + sim.ChestReward : "Sandık yarın";
             chestBtn.GetComponent<Image>().sprite = Art.Ui(chest ? "Yellow" : "Grey", "button_rectangle_depth_gradient");
             int m = sim.NextMilestone;
-            mileText.text = m < 0 ? "Tüm ödüller alındı" : sim.MilestoneReady ? "Seviye " + m + " ödülü!" : "Seviye " + m + " ödülü (" + sim.TownLevel + "/" + m + ")";
+            mileText.text = m < 0 ? "Hepsi alındı" : sim.MilestoneReady ? "Sv " + m + " ödülü!" : "Sv " + m + " (" + sim.TownLevel + "/" + m + ")";
             mileBtn.GetComponent<Image>().sprite = Art.Ui(sim.MilestoneReady ? "Green" : "Blue", "button_rectangle_depth_gradient");
             var bc = collectBtn.GetComponent<Breathe>();
             if (p > 0 && bc == null) collectBtn.gameObject.AddComponent<Breathe>();
@@ -297,7 +329,8 @@ namespace RO.Town
             name.rectTransform.Fill(0, 1, 1, 1, 270, -100, 30, 30);
             var lvl = UI.Txt(card.transform, lv == 0 ? "Kurulmadı" : "Seviye " + lv + " / " + VillageSim.MaxLevel, 36, Art.Hex("#2552D8"), TextAnchor.UpperLeft);
             lvl.rectTransform.Fill(0, 1, 1, 1, 270, -150, 30, 104);
-            var desc = UI.Txt(card.transform, b.desc + "\n" + NextLine(selected), 34, Art.Hex("#4A4F66"), TextAnchor.UpperLeft, false);
+            string perk = VillageSim.Perk(selected, Mathf.Max(1, lv));
+            var desc = UI.Txt(card.transform, b.desc + (perk.Length > 0 ? "\nOyun gücü: " + (lv == 0 ? "kurunca " : "") + perk : "") + "\n" + NextLine(selected), 32, Art.Hex("#4A4F66"), TextAnchor.UpperLeft, false);
             desc.rectTransform.Fill(0, 1, 1, 1, 270, -290, 30, 156);
 
             string why = sim.WhyNot(selected);

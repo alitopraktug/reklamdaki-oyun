@@ -51,6 +51,7 @@ namespace RO.Sort
         {
             level = lvl;
             sim = SortSim.Create(lvl);
+            hintsLeft = 3 + Town.TownPerks.Now.ExtraHints;   // Değirmen: bedava ipucu
             App.I.SetBackground(Art.Hex("#5B4BD6"), Art.Hex("#1B1F6E"));
             hud = App.I.ShowHud("Renkli Su · Bölüm " + (lvl + 1), "Bir tüpe dokun, sonra dökeceğin tüpe dokun.");
             if (BossView.IsGiant(lvl)) boss = BossBadge.Show(hud, lvl);
@@ -82,7 +83,7 @@ namespace RO.Sort
             hintBtn = UI.Btn(bar, Art.Ui("Green", "button_rectangle_depth_gradient"), "İpucu", 46, UI.Ink, ShowHint);
             var badge = UI.Img(hintBtn.transform, Art.RoundRect("badge", 64, 64, 32, UI.Red, Art.Hex("#C8302A"), Color.white, 4), Color.white, "badge");
             badge.rectTransform.At(1, 1, .5f, .5f, -14, -10, 64, 64);
-            hintCount = UI.Txt(badge.transform, "3", 36, Color.white);
+            hintCount = UI.Txt(badge.transform, hintsLeft.ToString(), 36, Color.white);
             hintCount.rectTransform.Fill(0, 0, 1, 1, 0, 2, 0, 0);
             tubeBtn = UI.Btn(bar, Art.Ui("Yellow", "button_rectangle_depth_gradient"), "+1 Tüp", 46, UI.Ink, AddTube);
         }

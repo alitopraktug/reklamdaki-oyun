@@ -36,7 +36,7 @@ namespace RO
             new Page
             {
                 title = "Kasabanı büyüt",
-                text = "Kazandığın altınla fırın, çiftlik, maden kur. Binalar sen yokken de altın biriktirir.",
+                text = "Altınla fırın, çiftlik, maden kur. Binalar altın biriktirir, oyunlarda güç ve yeni kostüm verir.",
                 art = new[] { A("Tiles/bricks_brown", -130, -120, 170), A("Tiles/bricks_brown", 40, -120, 170), A("Tiles/door_closed", 40, 50, 170), A("Tiles/flag_green_a", 200, 0, 150), A("Characters/character_green_front", -150, 60, 200) },
             },
             new Page

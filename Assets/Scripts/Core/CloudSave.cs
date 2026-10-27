@@ -41,7 +41,7 @@ namespace RO
             }
         }
 
-        public static IEnumerable<string> StringKeys() { yield return "village"; yield return "quests"; }
+        public static IEnumerable<string> StringKeys() { yield return "village"; yield return "quests"; yield return "heroSkin"; }
 
         /// Yerel PlayerPrefs'ten paket oluşturur (yalnızca var olan anahtarlar).
         public static SaveSnapshot FromPrefs(long savedAt)

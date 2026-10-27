@@ -33,6 +33,7 @@ namespace RO.Shoot
         public void Begin(int level)
         {
             sim = ShootLevels.Create(level);
+            sim.hearts += Town.TownPerks.Now.ExtraHearts;   // Çiftlik 3. seviye: +1 can
             sim.EntHit += OnHit;
             sim.EntDestroyed += OnDestroyed;
             sim.PlayerHurt += OnHurt;
@@ -49,8 +50,8 @@ namespace RO.Shoot
 
             root = new GameObject("ShootWorld").transform;
             root.SetParent(App.I.World, false);
-            climbA = Art.Char("character_beige_climb_a");
-            climbB = Art.Char("character_beige_climb_b");
+            climbA = Art.Char(Town.TownPerks.Hero("climb_a"));
+            climbB = Art.Char(Town.TownPerks.Hero("climb_b"));
             Build();
             UpdateHud();
             Render(0);

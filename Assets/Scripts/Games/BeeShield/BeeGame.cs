@@ -129,7 +129,7 @@ namespace RO.Bee
             }
 
             // kahraman
-            hero = RoadKit.Sr(root, "hero", Art.Char("character_pink_front"), 20);
+            hero = RoadKit.Sr(root, "hero", Art.Char(Town.TownPerks.Hero("front")), 20);
             hero.transform.localScale = Vector3.one * 44 * k;
 
             // çizgi: koyu gövde + açık parıltı
@@ -217,13 +217,13 @@ namespace RO.Bee
             if (guide && guide.enabled) guide.startColor = guide.endColor = new Color(1, 1, 1, 0.35f + Mathf.Sin(t * 4) * 0.25f);
 
             // kahraman: çizerken bekler, savunmada çömelir, kazanınca zıplar, kaybedince sendeler
-            string spr = "character_pink_front";
+            string spr = Town.TownPerks.Hero("front");
             float bob = Mathf.Sin(t * 3f) * 0.6f;
-            if (sim.state == BeeState.Defend) { spr = "character_pink_duck"; bob = Mathf.Sin(t * 30f) * 0.5f; }
+            if (sim.state == BeeState.Defend) { spr = Town.TownPerks.Hero("duck"); bob = Mathf.Sin(t * 30f) * 0.5f; }
             else if (sim.state == BeeState.End)
             {
                 bool won = sim.timer <= 0;
-                spr = won ? "character_pink_jump" : "character_pink_hit";
+                spr = won ? Town.TownPerks.Hero("jump") : Town.TownPerks.Hero("hit");
                 bob = won ? Mathf.Abs(Mathf.Sin(t * 9f)) * 14f : 0;
             }
             hero.sprite = Art.Char(spr);

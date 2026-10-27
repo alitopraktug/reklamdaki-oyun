@@ -66,6 +66,17 @@ public static class TownVerify
         Check("full town is a long goal (more than all first wins)", total > fromLevels && total < fromLevels * 12);
         Check("first building affordable after ~2 wins", VillageSim.Buildings[0].baseCost <= 2 * 45);
 
+        // kasabanın oyunlara verdiği güçler ve kostümler
+        var pk = new VillageSim(0, 999, "", T0);
+        Check("empty town gives no perks", pk.CoinBonus == 0 && pk.ExtraHints == 0 && pk.ExtraHearts == 0 && pk.BossBonus == 0 && pk.ChestBonus == 0);
+        pk.levels[0] = 3; pk.levels[2] = 3; pk.levels[4] = 2; pk.levels[6] = 4; pk.levels[7] = 1;
+        Check("perks: bakery +15% coins, farm +1 heart, mill +2 hints, mine +40% boss, fountain +10% chests",
+            Mathf.Approximately(pk.CoinBonus, .15f) && pk.ExtraHearts == 1 && pk.ExtraHints == 2 && Mathf.Approximately(pk.BossBonus, .4f) && Mathf.Approximately(pk.ChestBonus, .1f));
+        Check("every perk building explains its perk", new[] { 0, 2, 4, 6, 7 }.All(i => VillageSim.Perk(i, 1).Length > 5));
+        Check("skins unlock with town level", pk.SkinOpen(0) && pk.SkinOpen(1) && pk.SkinOpen(2) && !pk.SkinOpen(3));
+        Check("skin pictures exist", VillageSim.Skins.All(s => new[] { "front", "jump", "hit", "duck", "climb_a", "climb_b" }.All(p => Resources.Load<Sprite>("Art/Characters/character_" + s + "_" + p) != null)));
+        Check("hero skin goes to the cloud", SaveSnapshot.StringKeys().Contains("heroSkin"));
+
         // çizimler
         bool art = true;
         for (int i = 0; i < VillageSim.Buildings.Length; i++) for (int l = 0; l <= VillageSim.MaxLevel; l++) if (VillageArt.Building(i, l) == null) art = false;

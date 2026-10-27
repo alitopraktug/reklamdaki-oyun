@@ -20,7 +20,7 @@ Reklamlarda gördüğün ama indirince hiç karşına çıkmayan o oyunları bil
 👑 **15 boss:** Her dünyanın sonunda bir boss seni bekler. Yen, 3 kat altın kazan, boss koleksiyonunu tamamla.
 
 
-🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir; her gün hediye sandığı seni bekler.
+🏡 **Kasabam:** Kazandığın altınla fırın, çiftlik, değirmen, maden kur ve geliştir. Binalar sen yokken de altın biriktirir ve oyunlarda güç verir: daha çok altın, bedava ipucu, fazladan can, güçlü boss ödülü. Kasaban büyüdükçe kahramanın için yeni kostümler açılır.
 
 🎉 **Parti Modu:** 2–4 kişi aynı telefonda: Hızlı Parmak, Tıklama Yarışı, Renk Tuzağı ve arabalı yarışlar: Drag Yarışı, Park Et, Şerit Kaç.
 

@@ -56,6 +56,35 @@ namespace RO.Town
         }
 
         public int TownLevel => levels.Sum();
+
+        // ---------- kasabanın oyunlara verdiği güçler ----------
+        /// Fırın: bölümlerden kazanılan altın her seviyede +%5.
+        public float CoinBonus => 0.05f * levels[0];
+        /// Çiftlik 3. seviye: Silahşör'de fazladan 1 can.
+        public int ExtraHearts => levels[2] >= 3 ? 1 : 0;
+        /// Değirmen: Renkli Su'da her seviyede 1 bedava ipucu.
+        public int ExtraHints => levels[4];
+        /// Maden: boss ödülü her seviyede +%10.
+        public float BossBonus => 0.10f * levels[6];
+        /// Altın Çeşme: sandık ve günlük ödüller her seviyede +%10.
+        public float ChestBonus => 0.10f * levels[7];
+
+        /// Kahraman kostümleri: kasaba seviyesi bu eşiklere gelince açılır (Kenney karakter renkleri).
+        public static readonly string[] Skins = { "beige", "green", "pink", "purple", "yellow" };
+        public static readonly string[] SkinNames = { "Klasik", "Yeşil", "Pembe", "Mor", "Sarı" };
+        public static readonly int[] SkinLevels = { 0, 5, 10, 20, 30 };
+        public bool SkinOpen(int i) => TownLevel >= SkinLevels[i];
+
+        /// Binanın oyunlara verdiği güç (bina kartında gösterilir).
+        public static string Perk(int id, int lv) => id switch
+        {
+            0 => "Bölüm altını +%" + 5 * lv,
+            2 => lv >= 3 ? "Silahşör'de +1 can" : "3. seviyede Silahşör'de +1 can",
+            4 => "Renkli Su'da +" + lv + " bedava ipucu",
+            6 => "Boss ödülü +%" + 10 * lv,
+            7 => "Sandık ve günlük ödül +%" + 10 * lv,
+            _ => "",
+        };
         public int Residents => levels[1];
         public bool Unlocked(int id) => stars >= Buildings[id].stars;
         public bool Built(int id) => levels[id] > 0;

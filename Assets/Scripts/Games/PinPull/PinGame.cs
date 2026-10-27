@@ -131,7 +131,7 @@ namespace RO.Pin
             }
 
             // kahraman ve konuşma balonu
-            heroSr = Sr("hero", Art.Char("character_beige_front"), 45);
+            heroSr = Sr("hero", Art.Char(Town.TownPerks.Hero("front")), 45);
             heroScale = cs * 5.6f;
             heroSr.transform.localScale = Vector3.one * heroScale;
 
@@ -387,7 +387,7 @@ namespace RO.Pin
         {
             var h = sim.hero;
             Mood mood = sim.mood == Mood.Idle && sim.danger ? Mood.Scared : sim.mood;
-            string spr = mood == Mood.Happy ? "character_beige_jump" : mood == Mood.Dead ? "character_beige_hit" : mood == Mood.Scared ? "character_beige_duck" : "character_beige_front";
+            string spr = mood == Mood.Happy ? Town.TownPerks.Hero("jump") : mood == Mood.Dead ? Town.TownPerks.Hero("hit") : mood == Mood.Scared ? Town.TownPerks.Hero("duck") : Town.TownPerks.Hero("front");
             heroSr.sprite = Art.Char(spr);
             float bob = mood == Mood.Happy ? Mathf.Abs(Mathf.Sin(t * 9.6f)) * cs * 2f : Mathf.Sin(t * 2.5f) * cs * 0.12f;
             float shakeX = mood == Mood.Scared ? Mathf.Sin(t * 80f) * cs * 0.18f : 0;
