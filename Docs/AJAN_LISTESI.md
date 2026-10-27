@@ -52,7 +52,7 @@
 
 ## Ekonomi (5)
 - [x] P1 Tekrar oynama ödülü 5 + 2×yıldız (günlük tavan kaldı)
-- P1 Altın harcama yerleri: Renkli Su geri al (40), ipucu (60), kalkan (75), başlangıç takviyesi (80), kostümler (500/1200/2500), altınla devam (100)
+- [x] P1 Altın harcama yerleri: Renkli Su ipucu (bedavalar bitince 60), Ordu Koşusu başlangıç takviyesi (+10 asker 80), altınla devam (100/200/400, reklamın yanında). Geri al bedava kaldı; kostümler kasabaya bağlı (kasabaya dokunulmadı); kalkan sonraki tura
 - P1 Haftalık hedef (15 görev → 1000 altın)
 - P2 Sandık 150+75×index; günlük giriş 100…1000; görev 50/200; reklam bonusu 3×100; destek teşekkürü 1000; bildirimler; ilk oturum hediyesi
 

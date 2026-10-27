@@ -329,12 +329,23 @@ namespace RO.Sort
             if (sim.AddTube()) { sel = -1; hint = (-1, -1); Rebuild(); MarkComplete(); UpdateHud(); Sfx.Play("magic", 0.5f, 1.4f); }
         }
 
+        public const int HintCost = 60;
+
         void ShowHint()
         {
-            if (pour != null || sim.Solved || hintsLeft <= 0) return;
-            hint = sim.Hint();
-            if (hint.s < 0) { hud.SetCounter("Çıkış yok · Geri al", 0); return; }
-            hintsLeft--;
+            if (pour != null || sim.Solved) return;
+            var h = sim.Hint();
+            if (h.s < 0) { hud.SetCounter("Çıkış yok · Geri al", 0); return; }
+            // bedava ipuçları bitince altınla: her biri HintCost altın
+            if (hintsLeft <= 0)
+            {
+                if (Save.Coins < HintCost) { Toast.Show("İpucu için " + HintCost + " altın gerekiyor."); return; }
+                Save.Coins -= HintCost;
+                Sfx.Play("coin");
+                Toast.Show("-" + HintCost + " altın · ipucu");
+            }
+            else hintsLeft--;
+            hint = h;
             sel = -1;
             UpdateHud();
         }
@@ -355,9 +366,10 @@ namespace RO.Sort
             undoBtn.GetComponent<Image>().color = sim.CanUndo ? Color.white : new Color(1, 1, 1, .45f);
             tubeBtn.interactable = !sim.extraUsed;
             tubeBtn.GetComponent<Image>().color = sim.extraUsed ? new Color(1, 1, 1, .45f) : Color.white;
-            hintBtn.interactable = hintsLeft > 0;
-            hintBtn.GetComponent<Image>().color = hintsLeft > 0 ? Color.white : new Color(1, 1, 1, .45f);
-            hintCount.text = hintsLeft.ToString();
+            bool canHint = hintsLeft > 0 || Save.Coins >= HintCost;
+            hintBtn.interactable = canHint;
+            hintBtn.GetComponent<Image>().color = canHint ? Color.white : new Color(1, 1, 1, .45f);
+            hintCount.text = hintsLeft > 0 ? hintsLeft.ToString() : HintCost.ToString();
         }
 
         void Burble(TubeView v, int n)

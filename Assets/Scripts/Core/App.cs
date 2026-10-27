@@ -28,6 +28,8 @@ namespace RO
         public string label;
         public int coins;
         public Action<int> granted;
+        public int goldCost;
+        public Func<bool> goldRevive;   // altınla devam (yalnızca kaybedince)
     }
 
     public class GameDef
@@ -801,8 +803,13 @@ namespace RO
 
         public void Restart() => fader.Run(() => StartNow(curDef, curLevel, false));
 
+        /// Altınla devam: aynı bölümde her seferinde iki katına çıkar (100, 200, 400); reklamla devamın yerini almaz.
+        int goldRevives;
+        public int GoldReviveCost => 100 << Mathf.Min(goldRevives, 4);
+
         void StartNow(GameDef d, int level, bool intro)
         {
+            if (d != curDef || level != curLevel) goldRevives = 0;
             Party.PartyHub.CloseOpen();   // aynı geçişe menü ve oyun binerse oda oyunun üstünde kalmasın
             StopCurrent();
             menu.gameObject.SetActive(false);
@@ -973,6 +980,21 @@ namespace RO
                             if (current is IRevivable r2 && r2.CanRevive) { r2.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
                         },
                     };
+                if (offer != null)
+                {
+                    int cost = GoldReviveCost;
+                    offer.goldCost = cost;
+                    offer.goldRevive = () =>
+                    {
+                        if (Save.Coins < cost) { Toast.Show(cost + " altın gerekiyor."); return false; }
+                        Save.Coins -= cost;
+                        goldRevives++;
+                        Sfx.Play("coin");
+                        if (resultRoot) Destroy(resultRoot.gameObject);
+                        if (current is IRevivable r3 && r3.CanRevive) { r3.Revive(); Sfx.Play("magic", 0.6f, 1.2f); }
+                        return true;
+                    };
+                }
                 ShowResult(false, "Olmadı!", msg, "Tekrar dene", Restart, 3, offer);
             }));
         }
@@ -1049,7 +1071,17 @@ namespace RO
                         if (coins > 0) { Sfx.Play("coin"); m.text = msg.Replace("+" + offer.coins + " altın", "+" + (offer.coins + coins) + " altın"); }
                         offer.granted?.Invoke(coins);
                     }));
-                ad.GetComponent<RectTransform>().Fill(0, 0, 1, 0, 60, 200, 60, -340);
+                // altınla devam yanında: reklam istemeyen ya da reklamı biten oyuncu için
+                bool gold = offer.goldRevive != null;
+                ad.GetComponent<RectTransform>().Fill(0, 0, gold ? .62f : 1, 0, 60, 200, gold ? 12 : 60, -340);
+                if (gold)
+                {
+                    var g = UI.Btn(panel.transform, Art.Ui(Save.Coins >= offer.goldCost ? "Yellow" : "Grey", "button_rectangle_depth_gradient"), offer.goldCost + " altın", 40, UI.Ink, () => offer.goldRevive());
+                    g.GetComponent<RectTransform>().Fill(.62f, 0, 1, 0, 12, 200, 60, -340);
+                    g.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 70, 18, 12, 4);
+                    var ci = UI.Img(g.transform, Art.Tile("coin_gold"), Color.white);
+                    ci.preserveAspect = true; ci.rectTransform.At(0, .5f, 0, .5f, 22, 6, 44, 44);
+                }
                 ad.transform.GetChild(0).GetComponent<RectTransform>().Fill(0, 0, 1, 1, 90, 18, 20, 4);
                 var icon = UI.Img(ad.transform, Art.Ui("Extra", Monetize.I.sim.NeedsAd ? "icon_play_dark" : "icon_arrow_up_dark"), Color.white);
                 icon.rectTransform.At(0, .5f, 0, .5f, 30, 6, 50, 50);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RO.Run
 {
@@ -17,6 +18,8 @@ namespace RO.Run
         float tx, t, sx, spx, camX, camBack = 10f;
         bool dragging;
         RectTransform tip;
+        Button boost;
+        public const int BoostCost = 80, BoostSoldiers = 10;
 
         readonly List<SpriteRenderer> army = new List<SpriteRenderer>();
         Transform armyRoot, bossRoot;
@@ -43,6 +46,9 @@ namespace RO.Run
             hud = App.I.ShowHud("Ordu Koşusu · Bölüm " + (level + 1), "Parmağını sağa sola sürükle.");
             UpdateHud();
             tip = App.I.ShowTip(hud, "Dokun ve sürükle");
+            // başlangıç takviyesi: koşu başlamadan altınla +10 asker
+            boost = UI.Btn(hud.root, Art.Ui(Save.Coins >= BoostCost ? "Green" : "Grey", "button_rectangle_depth_gradient"), "+" + BoostSoldiers + " asker · " + BoostCost + " altın", 42, UI.Ink, BuyBoost);
+            boost.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, 0, -170, 560, 120);
 
             root = new GameObject("RunWorld").transform;
             root.SetParent(App.I.World, false);
@@ -51,6 +57,18 @@ namespace RO.Run
             Build();
             Render();
             UpdateCamera(true);
+        }
+
+        void BuyBoost()
+        {
+            if (sim.state != RunState.Ready) return;
+            if (Save.Coins < BoostCost) { Toast.Show(BoostCost + " altın gerekiyor."); return; }
+            Save.Coins -= BoostCost;
+            sim.count += BoostSoldiers;
+            Sfx.Play("coin");
+            Destroy(boost.gameObject);
+            UpdateHud();
+            Render();
         }
 
         public bool CanRevive => sim != null && sim.CanRevive;
@@ -190,6 +208,7 @@ namespace RO.Run
         void Update()
         {
             if (sim == null) return;
+            if (boost && sim.state != RunState.Ready) Destroy(boost.gameObject);
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             t += dt;
             HandleInput();
