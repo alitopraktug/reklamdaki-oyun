@@ -93,6 +93,7 @@ namespace RO
         void Watch(Reward r, int winReward, Action<int> granted)
         {
             Music.Duck(true);
+            App.ExternalUi = true;
             ads.Show(ok =>
             {
                 Music.Duck(false);

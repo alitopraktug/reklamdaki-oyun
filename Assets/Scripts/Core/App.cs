@@ -175,14 +175,49 @@ namespace RO
 
         public void Shake(float amount) => shake = Mathf.Max(shake, amount);
 
+        /// Reklam ya da paylaşım menüsü açılırken uygulama arka plana geçer; bu durumda duraklatma penceresi açılmasın.
+        public static bool ExternalUi;
+        GameObject pauseRoot;
+
+        /// Telefon arka plana alınınca (arama, bildirim, ana ekran) oyun duraklar; dönünce "Devam" beklenir.
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) { ExternalUi = false; return; }
+            if (ExternalUi || current == null || resultRoot != null || pendingResult != null || pauseRoot != null) return;
+            if (curDef != null && curDef.id == "party") return;   // parti oyunlarında herkes ekranda: duraklatma kendi menüsünde
+            ShowPause();
+        }
+
+        void ShowPause()
+        {
+            Time.timeScale = 0;
+            var m = Modal.Build(Canvas.transform, "Pause", "DURAKLATILDI", 700, false);
+            pauseRoot = m.gameObject;
+            m.Text("Oyun seni bekliyor.", 42, 120);
+            m.Button("Green", "Devam", 48, UI.Ink, () => { Time.timeScale = 1; m.Close(); });
+            m.Button("Grey", "Menüye dön", 42, UI.Ink, () => { Time.timeScale = 1; m.Close(); ShowMenu(); });
+            m.Fit();
+        }
+
         /// Android geri tuşu: önce en üstteki pencere kapanır; oyundaysa çıkış sorulur; menüdeyse oyundan çıkış sorulur.
         void Back()
         {
+            // geçiş ya da gecikmeli sonuç sürerken geri tuşu bir şey yapmasın (yarım kalan ekran olmasın)
+            if (fader != null && fader.Busy) return;
+            if (pendingResult != null) return;
+            if (pauseRoot != null) { Time.timeScale = 1; pauseRoot.GetComponent<Modal>().Close(); return; }
             var reward = FindAnyObjectByType<RewardShow>();
             if (reward != null) { reward.OnPointerDown(null); return; }
             if (FindAnyObjectByType<FakeAdScreen>() != null) return;
             var modals = FindObjectsByType<Modal>(FindObjectsSortMode.None);
-            if (modals.Length > 0) { modals[modals.Length - 1].Close(); return; }
+            if (modals.Length > 0)
+            {
+                // en üstte görünen pencere kapansın
+                Modal top = modals[0];
+                foreach (var md in modals) if (md.transform.GetSiblingIndex() > top.transform.GetSiblingIndex()) top = md;
+                top.Close();
+                return;
+            }
             if (SettingsPanel.Open != null) { SettingsPanel.Open.Close(); return; }
             var guide = FindAnyObjectByType<Guide>();
             if (guide != null) { guide.Close(); return; }
@@ -361,9 +396,9 @@ namespace RO
             var logo = UI.Node(menuContent, "Logo");
             UI.Size(logo, 230);
             var l1 = UI.Stroke(UI.Drop(UI.Txt(logo, "REKLAMDAKİ", 96, Color.white, TextAnchor.UpperLeft), Art.Hex("#0B1D63"), 10), Art.Hex("#0B1D63"), 4);
-            l1.rectTransform.Fill(0, 0.45f, 1, 1);
+            l1.rectTransform.Fill(0, 0.5f, 1, 1);
             var l2 = UI.Stroke(UI.Drop(UI.Txt(logo, "OYUN", 128, UI.Sun, TextAnchor.LowerLeft), Art.Hex("#7A4A00"), 10), Art.Hex("#7A4A00"), 4);
-            l2.rectTransform.Fill(0, 0, 1, 0.62f);
+            l2.rectTransform.Fill(0, -0.04f, 1, 0.56f);
             var star = UI.Img(logo, Art.Tile("star"), Color.white);
             star.rectTransform.At(1, 0, 1, 0, -20, 10, 150, 150);
             var fl = star.gameObject.AddComponent<Floaty>(); fl.spin = 12;
@@ -832,6 +867,7 @@ namespace RO
 
         void StartNow(GameDef d, int level, bool intro)
         {
+            Time.timeScale = 1;
             if (d != curDef || level != curLevel) goldRevives = 0;
             Party.PartyHub.CloseOpen();   // aynı geçişe menü ve oyun binerse oda oyunun üstünde kalmasın
             StopCurrent();
@@ -853,6 +889,7 @@ namespace RO
         {
             // oyundan çıkılınca gecikmeli sonuç ekranı artık açılmasın
             if (pendingResult != null) { StopCoroutine(pendingResult); pendingResult = null; }
+            Time.timeScale = 1;
             if (current != null) current.Stop();
             current = null;
             if (hudRoot) Destroy(hudRoot.gameObject);

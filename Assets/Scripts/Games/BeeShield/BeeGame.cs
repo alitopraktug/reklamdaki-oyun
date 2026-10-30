@@ -239,6 +239,14 @@ namespace RO.Bee
                     b.SetPosition(i, p + new Vector3(-1.2f * k, 1.2f * k, 0));
                 }
             }
+            // mürekkep azaldıkça çizilen çizgi kızarır: "az kaldı" uyarısı
+            if (sim.state == BeeState.Draw && inks.Count > 0)
+            {
+                float left = sim.InkLeft / sim.L.ink;
+                var col = Color.Lerp(Art.Hex("#C8302A"), Art.Hex("#22243A"), Mathf.Clamp01(left * 4f));
+                var (cur, _) = inks[inks.Count - 1];
+                cur.startColor = cur.endColor = col;
+            }
             if (guide && guide.enabled) guide.startColor = guide.endColor = new Color(1, 1, 1, 0.35f + Mathf.Sin(t * 4) * 0.25f);
 
             // kahraman: çizerken bekler, savunmada çömelir, kazanınca zıplar, kaybedince sendeler

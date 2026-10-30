@@ -95,6 +95,7 @@ namespace RO
 
         static void Open(string path, string text)
         {
+            App.ExternalUi = true;
 #if UNITY_IOS && !UNITY_EDITOR
             RO_Share(path, text);
 #elif UNITY_ANDROID && !UNITY_EDITOR

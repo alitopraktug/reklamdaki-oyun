@@ -41,9 +41,12 @@ namespace RO
             return t;
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, Color> hexCache = new System.Collections.Generic.Dictionary<string, Color>();
         public static Color Hex(string hex)
         {
-            ColorUtility.TryParseHtmlString(hex, out var c);
+            if (hexCache.TryGetValue(hex, out var c)) return c;
+            ColorUtility.TryParseHtmlString(hex, out c);
+            hexCache[hex] = c;
             return c;
         }
 

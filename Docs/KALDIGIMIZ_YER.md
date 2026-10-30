@@ -1,6 +1,13 @@
 # Kaldığımız yer (27 Ekim 2026)
 
-Dal: `att`, son commit 569e516. Bütün testler (11 Verify takımı) geçiyor.
+Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
+
+## 30 Ekim eklenenler
+- Telefon arka plana alınınca oyun duruyor, dönünce "DURAKLATILDI" penceresi çıkıyor (reklam ve paylaşımda çıkmıyor, parti oyunlarında çıkmıyor).
+- Geri tuşu geçiş sırasında ve sonuç beklerken bir şey yapmıyor; en üstteki pencereyi kapatıyor.
+- Art.Hex renk önbelleği; logo satırları ayrıldı; Arı Kalkanı'nda mürekkep azalınca çizgi kızarıyor.
+
+Önceki son commit 569e516. Bütün testler (11 Verify takımı) geçiyor.
 
 ## Bu oturumda bitenler
 - **20 ajanlık inceleme:** Plan `Docs/PLAN_20AJAN.md` dosyasında (G1–G18).
@@ -33,16 +40,12 @@ Dal: `att`, son commit 569e516. Bütün testler (11 Verify takımı) geçiyor.
   - Paylaş düğmesi ikon olsun.
   - Mini boss ödül tutarlılığı.
 - **G3 kalanlar:**
-  - Logo satır çakışması.
   - Günlük ödül popup gün tutarsızlığı.
   - Reklam izni popup'ı ilk reklamda çıksın.
   - Kilit bandına ilerleme çubuğu.
 - **G4:** Ekonomi ve kayıt.
-- **G5:**
-  - Odak kaybında duraklatma.
-  - Geri tuşu düzeltmeleri.
-  - Reklam sağlamlığı.
-- **G6 kalanlar:** Art.Hex önbelleği, düşük cihaz modu, müzik varyantı.
+- **G5:** Reklam sağlamlığı (yükleme hatasında geri çekilme).
+- **G6 kalanlar:** düşük cihaz modu, müzik varyantı.
 - **G7–G14 kalan oyun maddeleri:**
   - Pim Çek: sürüklenen pim, dikey pim, sıvı görünümü.
   - Ordu Koşusu: kamera, kapı soldurma.
