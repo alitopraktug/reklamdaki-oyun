@@ -251,9 +251,20 @@ namespace RO.Run
             if (Input.GetKeyDown(KeyCode.RightArrow)) { sim.Begin(); tx = Mathf.Clamp(tx + 0.4f, -0.85f, 0.85f); }
         }
 
+        public const float ShowAhead = 30f;
+        readonly HashSet<Item> revealed = new HashSet<Item>();   // daha uzaktaki kapı ve kalabalıklar gizli: ekran kalabalık görünmesin
+
         void Render()
         {
             armyRoot.position = new Vector3(sim.px * RoadHalf, 0, sim.dist);
+            // uzaktakiler bir kez yaklaşınca açılır; oyunun gizlediği (vurulan, geçilen) bir daha açılmaz
+            foreach (var kv in views)
+            {
+                if (!kv.Value || revealed.Contains(kv.Key)) continue;
+                bool near = kv.Key.z - sim.dist < ShowAhead;
+                if (near) revealed.Add(kv.Key);
+                kv.Value.SetActive(near);
+            }
             int shown = Mathf.Min(sim.count, 120);
             float sp = Mathf.Min(0.3f, 2.2f / Mathf.Sqrt(Mathf.Max(1, shown)));
             bool running = sim.state == RunState.Run;

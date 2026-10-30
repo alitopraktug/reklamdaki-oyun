@@ -1023,7 +1023,9 @@ namespace RO
                     var accent = CardColors(id).Item1;
                     share = () => ShareCard.Share(game, head, det, accent);
                 }
+                bossResult = bossLevel && first;
                 ShowResult(true, title, text + "\n+" + r + " altın", next ? "Sonraki" : "Menü", () => { if (next) StartGame(curDef, level + 1); else ShowMenu(); }, stars, offer, share);
+                bossResult = false;
             }));
         }
 
@@ -1074,6 +1076,8 @@ namespace RO
             a();
         }
 
+        bool bossResult;
+
         void ShowResult(bool win, string title, string msg, string goLabel, Action onGo, int stars = 3, RewardOffer offer = null, Action share = null)
         {
             if (offer != null && !Monetize.I.CanOffer(offer.kind)) offer = null;
@@ -1084,10 +1088,23 @@ namespace RO
             dim.rectTransform.Fill(0, 0, 1, 1);
             dim.raycastTarget = true;
 
-            var panel = UI.Panel(resultRoot, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
+            // boss zaferi: altın kenarlı mor panel ve "BOSS ×3" damgası
+            bool bossWin = win && bossResult;
+            var panel = bossWin
+                ? UI.Panel(resultRoot, "panel", Art.Hex("#8A4DFF"), Art.Hex("#5A22C8"), Art.Hex("#F0A800"), 22)
+                : UI.Panel(resultRoot, "panel", Art.Hex("#4A8BFF"), Art.Hex("#234DD3"), Art.Hex("#0B1D63"), 22);
             var host = (RectTransform)panel.transform.parent;
             host.At(.5f, .5f, .5f, .5f, 0, -20, 900, (win ? 900 : 760) + extra);
             host.gameObject.AddComponent<Pop>();
+            if (bossWin)
+            {
+                var stamp = UI.Img(host, Art.Ui("Red", "button_rectangle_depth_gradient"), Color.white, "bossStamp");
+                stamp.rectTransform.At(1, 1, .5f, .5f, -70, -40, 260, 96);
+                stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -12);
+                var st = UI.Stroke(UI.Txt(stamp.transform, "BOSS ×" + BossView.RewardMul, 44, Color.white), Art.Hex("#4A0812"), 4);
+                st.rectTransform.Fill(0, 0, 1, 1, 6, 14, 6, 4);
+                stamp.gameObject.AddComponent<Pop>().delay = 0.6f;
+            }
             var ribbon = UI.Img(panel.transform, Art.RoundRect("ribbon", 128, 64, 30, Art.Hex("#1B3FB8"), Art.Hex("#16359E"), Color.clear, 0), Color.white, "inner");
             ribbon.rectTransform.Fill(0, 0, 1, 1, 40, 230 + extra, 40, win ? 220 : 120);
 

@@ -5,6 +5,8 @@ Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
 ## 30 Ekim eklenenler
 - Telefon arka plana alınınca oyun duruyor, dönünce "DURAKLATILDI" penceresi çıkıyor (reklam ve paylaşımda çıkmıyor, parti oyunlarında çıkmıyor).
 - Geri tuşu geçiş sırasında ve sonuç beklerken bir şey yapmıyor; en üstteki pencereyi kapatıyor.
+- Boss ilk kez yenilince sonuç paneli mor-altın ve "BOSS ×3" damgalı (cihazda/ilk zaferde görülmedi: QA kaydında boss zaten yenilmişti).
+- Ordu Koşusu'nda 30 birimden uzak kapı ve kalabalıklar gizli.
 - Art.Hex renk önbelleği; logo satırları ayrıldı; Arı Kalkanı'nda mürekkep azalınca çizgi kızarıyor.
 
 Önceki son commit 569e516. Bütün testler (11 Verify takımı) geçiyor.
@@ -36,19 +38,16 @@ Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
 
 ## Sıradaki işler (PLAN_20AJAN.md içinden)
 - **G2 kalanlar:**
-  - Boss zaferine özel panel.
   - Paylaş düğmesi ikon olsun.
   - Mini boss ödül tutarlılığı.
 - **G3 kalanlar:**
-  - Günlük ödül popup gün tutarsızlığı.
-  - Reklam izni popup'ı ilk reklamda çıksın.
   - Kilit bandına ilerleme çubuğu.
 - **G4:** Ekonomi ve kayıt.
 - **G5:** Reklam sağlamlığı (yükleme hatasında geri çekilme).
 - **G6 kalanlar:** düşük cihaz modu, müzik varyantı.
 - **G7–G14 kalan oyun maddeleri:**
   - Pim Çek: sürüklenen pim, dikey pim, sıvı görünümü.
-  - Ordu Koşusu: kamera, kapı soldurma.
+  - Ordu Koşusu: boss kamerası.
   - Arı Kalkanı: çizgi uçları birleşsin.
   - Çağlar Boyu Savaş: öğretici, asker türü renkleri.
   - Parti Odası: mevcut oyunların iyileştirmeleri.
