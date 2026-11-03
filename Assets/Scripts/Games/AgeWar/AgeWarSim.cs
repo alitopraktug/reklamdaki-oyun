@@ -41,6 +41,9 @@ namespace RO.War
     public class AgeWarSim
     {
         public const float Length = 100, BaseRange = 6, BaseHp = 1000;
+        /// Askerin şeritte kapladığı genişlik (tür başına). Askerler üst üste binmesin diye aralık ve temas bununla ölçülür.
+        public static readonly float[] Body = { 5.5f, 5f, 7.8f, 9.6f };
+        public static float Gap(Unit a, Unit b) => (Body[a.kind] + Body[b.kind]) / 2f;
         public static readonly string[] Ages = { "Taş Devri", "Orta Çağ", "Barut Çağı", "Gelecek" };
         /// "...'a geçtin" gibi cümleler için yönelme hâli.
         public static readonly string[] AgesTo = { "Taş Devri'ne", "Orta Çağ'a", "Barut Çağı'na", "Gelecek'e" };
@@ -137,7 +140,7 @@ namespace RO.War
         public float Income => 6 + age * 4;                       // altın/sn
         // boss fazladan gelir almaz; gücü üssünden ve devlerinden gelir. Uzun savaşta düşman daha yavaş kazanır ama zamanla hırslanır
         public float EnemyIncome => (6f + enemyAge * 4.5f) * (0.5f + diff * 1.4f)
-            * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : boss ? 0.88f : 1f);   // kısa boss savaşı biraz yumuşak
+            * (longWar ? LongEnemyIncome * (boss ? LongBossIncome : 1f) * (1 + LongAngerPer10Min * t / 600f) : boss ? 0.78f : 1f);   // kısa boss savaşı biraz yumuşak
         /// Çağ atlamanın altın bedeli: "şimdi asker mi, biriktirip çağ mı?" kararı.
         public static readonly int[] EvolveGold = { 40, 150, 400 };
         public int EvolveCost => age >= Ages.Length - 1 ? 0 : EvolveGold[age];
@@ -208,6 +211,20 @@ namespace RO.War
         {
             towers[side][slot] = new Tower { side = side, slot = slot, age = a, def = Towers[a], paid = Towers[a].cost, cd = 0.5f };
             TowerChanged?.Invoke(side, slot);
+        }
+
+        /// Yeni asker üssün içinden sırayla çıkar: önceki hâlâ kapıdaysa onun arkasında (üssün gerisinde) bekler.
+        float SpawnX(int side, int kind)
+        {
+            float x = side == 0 ? BaseRange : Length - BaseRange;
+            foreach (var o in units)
+            {
+                if (o.dead || o.side != side) continue;
+                float need = (Body[o.kind] + Body[kind]) / 2f;
+                if (side == 0 && o.x - need < x) x = o.x - need;
+                if (side == 1 && o.x + need > x) x = o.x + need;
+            }
+            return x;
         }
 
         public static float TowerX(int side) => side == 0 ? BaseRange : Length - BaseRange;
@@ -322,7 +339,7 @@ namespace RO.War
         void SpawnUnit(int side, int kind, int a)
         {
             var d = Units[a][kind];
-            var u = new Unit { side = side, kind = kind, age = a, def = d, hp = d.hp, maxHp = d.hp, x = side == 0 ? BaseRange : Length - BaseRange };
+            var u = new Unit { side = side, kind = kind, age = a, def = d, hp = d.hp, maxHp = d.hp, x = SpawnX(side, kind) };
             if (side == 1 && boss && kind >= 2) { u.hp = u.maxHp = d.hp * 2; }
             units.Add(u);
             if (side == 1) { recent.Add(kind); if (recent.Count > 6) recent.RemoveAt(0); }
@@ -414,18 +431,22 @@ namespace RO.War
                 int dir = u.side == 0 ? 1 : -1;
                 // önündeki en yakın düşman ve önündeki dost (sıkışmasın diye)
                 Unit target = null;
-                float best = float.MaxValue, ally = float.MaxValue;
+                float best = float.MaxValue, ally = float.MaxValue;   // ally: öndeki dostla gövde arası boşluk
                 foreach (var o in units)
                 {
                     if (o.dead || o == u) continue;
                     float dx = (o.x - u.x) * dir;
-                    if (dx < -0.5f) continue;
-                    if (o.side != u.side && dx < best) { best = dx; target = o; }
-                    if (o.side == u.side && dx > 0 && dx < ally) ally = dx;
+                    if (o.side != u.side)
+                    {
+                        if (dx >= -0.5f && dx < best) { best = dx; target = o; }
+                    }
+                    else if (dx > 0 && dx - Gap(u, o) < ally) ally = dx - Gap(u, o);
                 }
+                // yakın dövüşçü gövdeler değince vurur, içinden geçmez
+                float reach = target != null ? Math.Max(u.def.range, Gap(u, target)) : u.def.range;
                 float baseDist = u.side == 0 ? (Length - BaseRange) - u.x : u.x - BaseRange;
-                bool inRange = target != null && best <= u.def.range;
-                bool baseInRange = baseDist <= u.def.range && (target == null || best > baseDist);
+                bool inRange = target != null && best <= reach;
+                bool baseInRange = baseDist <= Math.Max(u.def.range, Body[u.kind] / 2f) && (target == null || best > baseDist);
                 if (inRange || baseInRange)
                 {
                     if (u.cd <= 0)
@@ -436,10 +457,10 @@ namespace RO.War
                         else DamageBase(u, dmg);
                     }
                 }
-                else if (ally > 2.2f || u.def.range > 6)
+                else if (ally > 0)
                 {
-                    u.x += dir * u.def.speed * dt;
-                    u.x = Math.Max(BaseRange, Math.Min(Length - BaseRange, u.x));
+                    u.x += dir * Math.Min(u.def.speed * dt, ally);
+                    u.x = dir > 0 ? Math.Min(Length - BaseRange, u.x) : Math.Max(BaseRange, u.x);
                 }
             }
             units.RemoveAll(u => u.dead);

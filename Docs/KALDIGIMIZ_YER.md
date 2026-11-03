@@ -2,6 +2,10 @@
 
 Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
 
+## 3 Kasım eklenenler
+- Çağlar Boyu Savaş yatay oynanıyor (çıkınca dikeye döner; telefonda denenmedi). Askerler gövde genişliğine göre sıralanıyor, üssün içinden çıkıyor, üst üste binmiyor. Vuruş animasyonu ve silahlar eklendi, renk türe göre.
+- Arı Kalkanı: süre/arı/mürekkep eğrisi ve 4. bölümden kalkan aşınması.
+
 ## 30 Ekim eklenenler
 - Telefon arka plana alınınca oyun duruyor, dönünce "DURAKLATILDI" penceresi çıkıyor (reklam ve paylaşımda çıkmıyor, parti oyunlarında çıkmıyor).
 - Geri tuşu geçiş sırasında ve sonuç beklerken bir şey yapmıyor; en üstteki pencereyi kapatıyor.
@@ -49,7 +53,7 @@ Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
   - Pim Çek: sürüklenen pim, dikey pim, sıvı görünümü.
   - Ordu Koşusu: boss kamerası.
   - Arı Kalkanı: çizgi uçları birleşsin.
-  - Çağlar Boyu Savaş: öğretici, asker türü renkleri.
+  - Çağlar Boyu Savaş: öğretici; düşman görselleri.
   - Parti Odası: mevcut oyunların iyileştirmeleri.
   - Tabu: yeni kartlar.
 - **G15:** Paylaşımda FileProvider (StrictMode hilesi yerine); fiyat boşken IAP düğmesini gizle.

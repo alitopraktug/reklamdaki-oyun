@@ -115,6 +115,15 @@ public class QaDriver : MonoBehaviour
         app.Canvas.renderMode = RenderMode.ScreenSpaceCamera;
         app.Canvas.worldCamera = app.Cam;
         app.Canvas.planeDistance = 1f;
+        App.LandscapeChanged += on =>
+        {
+            int w = on ? QaShots.H : QaShots.W, h = on ? QaShots.W : QaShots.H;
+            Scr.Override = new Vector2Int(w, h);
+            Scr.SafeOverride = new Rect(0, 0, w, h);
+            rt = new RenderTexture(w, h, 24);
+            tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            app.Cam.targetTexture = rt;
+        };
 
         string only = SessionState.GetString("qa_only", "");
         bool Want(string k) => only.Length == 0 || only.Split(',').Contains(k);
@@ -145,7 +154,7 @@ public class QaDriver : MonoBehaviour
         cam.Render();
         var prev = RenderTexture.active;
         RenderTexture.active = rt;
-        tex.ReadPixels(new Rect(0, 0, QaShots.W, QaShots.H), 0, 0);
+        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
         tex.Apply();
         RenderTexture.active = prev;
         File.WriteAllBytes(Path.Combine(QaShots.Dir, name + ".png"), tex.EncodeToPNG());

@@ -26,6 +26,21 @@ public static class BeeVerify
             if (!ok) bad++;
             sb.AppendLine($"VERIFY bee {l + 1}: dome wins {domeWins}/3 (ink {inkFrac:P0}), stray line wins {badWins}/3 {(ok ? "OK" : "FAIL")}");
         }
+        // zorluk eğrisi: sonraki bölümler daha uzun, daha kalabalık, daha az mürekkepli; kalkan 4. bölümden sonra aşınır
+        {
+            var a0 = BeeLevels.All[0]; var a1 = BeeLevels.All[28];
+            bool harder = a1.time > a0.time * 1.5f && a1.ink < a0.ink && a1.hives.Length * a1.beesPerHive > a0.hives.Length * a0.beesPerHive * 1.5f;
+            bool wear = BeeLevels.ShieldFor(0) == 0 && BeeLevels.ShieldFor(10) > 0;
+            var w = new BeeSim(10, BeeLevels.All[10], 5);
+            w.shield = 1; w.broken = false;
+            for (int i = 0; i <= 40; i++) { float a = Mathf.PI * i / 40f; w.AddPoint(new Vector2(BeeLevels.All[10].hero.x + 62 * Mathf.Cos(a), BeeLevels.All[10].hero.y - 62 * Mathf.Sin(a))); }
+            bool wonWeak = false; w.Won += () => wonWeak = true;
+            w.StartDefense();
+            for (int i = 0; i < 60 * 25 && w.state != BeeState.End; i++) w.Step(1f / 60f);
+            bool ok = harder && wear && w.broken && !wonWeak;
+            if (!ok) bad++;
+            sb.AppendLine($"VERIFY bee difficulty curve and shield wear (harder {harder}, wear {wear}, weak shield breaks {w.broken}, lost {!wonWeak}) {(ok ? "OK" : "FAIL")}");
+        }
         // çoklu çizgi: iki yarım kubbe (iki ayrı çizgi) de korur; Sil mürekkebi geri verir
         {
             int wins = 0;
@@ -48,7 +63,7 @@ public static class BeeVerify
                 }
                 bool two = sim.strokes.Count >= 2 && sim.state == BeeState.Draw;
                 sim.StartDefense();
-                for (int i = 0; i < 60 * 12 && sim.state != BeeState.End; i++) sim.Step(1f / 60f);
+                for (int i = 0; i < 60 * 25 && sim.state != BeeState.End; i++) sim.Step(1f / 60f);
                 if (won && cleared && two) wins++;
             }
             bool ok = wins == 3;
@@ -78,7 +93,7 @@ public static class BeeVerify
             sim.AddPoint(new Vector2(60, 40));
         }
         sim.StartDefense();
-        for (int i = 0; i < 60 * 12 && sim.state != BeeState.End; i++) sim.Step(1f / 60f);
+        for (int i = 0; i < 60 * 25 && sim.state != BeeState.End; i++) sim.Step(1f / 60f);
         inkFrac = sim.inkUsed / L.ink;
         return won;
     }

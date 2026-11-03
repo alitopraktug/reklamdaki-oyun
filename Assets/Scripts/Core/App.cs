@@ -69,6 +69,23 @@ namespace RO
         Fader fader;
         GameObject levelIntro;
         public bool IntroShowing => levelIntro != null;
+        CanvasScaler scaler;
+        public bool Landscape { get; private set; }
+        public static event Action<bool> LandscapeChanged;   // ekran görüntüsü aracı kendi çerçevesini çevirir
+
+        /// Yalnızca yatay oynanan oyunlar için (Çağlar Boyu Savaş). Çıkınca dikeye döner.
+        public void SetLandscape(bool on)
+        {
+            if (Landscape == on) return;
+            Landscape = on;
+            scaler.referenceResolution = on ? new Vector2(1920, 1080) : new Vector2(1080, 1920);
+            LandscapeChanged?.Invoke(on);
+#if UNITY_ANDROID || UNITY_IOS
+            Screen.orientation = on ? ScreenOrientation.LandscapeLeft : ScreenOrientation.Portrait;
+#elif !UNITY_EDITOR
+            Screen.SetResolution(on ? 1170 : 540, on ? 540 : 1170, false);
+#endif
+        }
         string lastHint = "";
         IMiniGame current;
         GameDef curDef;
@@ -284,7 +301,7 @@ namespace RO
             Canvas = go.AddComponent<Canvas>();
             Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             Canvas.sortingOrder = 10;
-            var cs = go.AddComponent<CanvasScaler>();
+            var cs = scaler = go.AddComponent<CanvasScaler>();
             cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             cs.referenceResolution = new Vector2(1080, 1920);
             cs.matchWidthOrHeight = 0f;
@@ -1085,8 +1102,12 @@ namespace RO
             if (resultRoot) Destroy(resultRoot.gameObject);
             resultRoot = UI.Node(Canvas.transform, "Result").Fill(0, 0, 1, 1);
             var dim = UI.Img(resultRoot, null, new Color(0.02f, 0.06f, 0.2f, 0.7f), "dim");
-            dim.rectTransform.Fill(0, 0, 1, 1);
+            dim.rectTransform.Fill(0, 0, 1, 1, -3000, -3000, -3000, -3000);
             dim.raycastTarget = true;
+
+            // yatay ekranda panel sığsın
+            float needH = (win ? 900 : 760) + extra + 80, haveH = ((RectTransform)Canvas.transform).rect.height;
+            if (needH > haveH) resultRoot.localScale = Vector3.one * haveH / needH;
 
             // boss zaferi: altın kenarlı mor panel ve "BOSS ×3" damgası
             bool bossWin = win && bossResult;

@@ -36,6 +36,13 @@ namespace RO.Bee
         public Vector2 heroC;
         readonly System.Random rnd;
 
+        /// Kalkan dayanıklılığı: her arı çarpması aşındırır, biterse çizgi kırılır ve arılar kahramana ulaşır.
+        /// 0: sınırsız (ilk bölümler ve ölçüm).
+        public float shieldMax, shield;
+        public bool broken;
+        public float ShieldFrac => shieldMax <= 0 ? 1 : Math.Max(0, shield / shieldMax);
+        public int hits;
+        public event Action LineBroken;
         public event Action<Vector2> LineHit;
         public event Action Won, Started;
         public event Action<string> Lost;
@@ -44,6 +51,7 @@ namespace RO.Bee
         {
             this.level = level; L = l; rnd = new System.Random(seed);
             timer = l.time;
+            shieldMax = shield = level >= 0 ? BeeLevels.ShieldFor(level) : 0;
             heroC = new Vector2(l.hero.x, l.hero.y - HeroR);
             solids.Add(new Rect(-200, Ground, 800, 400));
             solids.AddRange(l.plats);
@@ -113,6 +121,7 @@ namespace RO.Bee
         {
             bool hitLine = false;
             float rad = BeeR + LineHW;
+            if (!broken)
             foreach (var st in strokes)
             for (int i = 0; i < st.Count - 1; i++)
             {
@@ -126,7 +135,11 @@ namespace RO.Bee
                     Vector2 n = dist > 1e-4f ? d / dist : Vector2.up * -1;
                     b.p = q + n * rad;
                     float vn = Vector2.Dot(b.v, n);
-                    if (vn < 0) { b.v -= 1.6f * vn * n; hitLine = true; }
+                    if (vn < 0)
+                    {
+                        b.v -= 1.6f * vn * n; hitLine = true; hits++;
+                        if (shieldMax > 0 && --shield <= 0 && !broken) { broken = true; LineBroken?.Invoke(); }
+                    }
                 }
             }
             foreach (var r in solids)
@@ -192,7 +205,7 @@ namespace RO.Bee
         }
 
         /// Harcanan mürekkebe göre 1-3 yıldız; reklamla devam edildiyse en çok 2.
-        public int Stars => Mathf.Min(revived ? 2 : 3, inkUsed <= L.ink * 0.5f ? 3 : inkUsed <= L.ink * 0.75f ? 2 : 1);
+        public int Stars => Mathf.Min(revived ? 2 : 3, ShieldFrac >= .35f && inkUsed <= L.ink * .9f ? 3 : ShieldFrac >= .12f ? 2 : 1);
         public bool revived;
 
         public bool CanRevive => state == BeeState.End && timer > 0;
@@ -203,6 +216,7 @@ namespace RO.Bee
             if (!CanRevive) return;
             // kaçan arılar geri gelmez: reklamla alınan devam gerçekten kurtarsın (yıldız en çok 2)
             bees.Clear();
+            broken = false; shield = shieldMax;
             state = BeeState.Defend;
             revived = true;
         }
@@ -213,6 +227,34 @@ namespace RO.Bee
         static Vector2 V(float x, float y) => new Vector2(x, y);
         const float G = BeeSim.Ground;
 
+        public const int ShieldFrom = 3;   // ilk 3 bölüm öğretici: kalkan aşınmaz
+        static readonly Dictionary<int, float> shieldCache = new Dictionary<int, float>();
+
+        /// Dayanıklılık, kahramanı saran düzgün bir kubbeye gelen çarpma sayısından ölçülür; pay bölüm ilerledikçe daralır.
+        public static float ShieldFor(int level)
+        {
+            if (level < ShieldFrom) return 0;
+            if (shieldCache.TryGetValue(level, out var v)) return v;
+            shieldCache[level] = 0;   // ölçüm simülasyonu sınırsız kalkanla oynar
+            int most = 0;
+            var L = All[level];
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var s = new BeeSim(level, L, seed * 131);
+                for (int i = 0; i <= 40; i++)
+                {
+                    float a = Mathf.PI * i / 40f;
+                    s.AddPoint(new Vector2(L.hero.x + 62 * Mathf.Cos(a), L.hero.y - 62 * Mathf.Sin(a)));
+                }
+                s.StartDefense();
+                for (int i = 0; i < 60 * 25 && s.state != BeeState.End; i++) s.Step(1f / 60f);
+                most = Math.Max(most, s.hits);
+            }
+            v = most * Mathf.Lerp(1.7f, 1.12f, level / 29f);
+            shieldCache[level] = v;
+            return v;
+        }
+
         static BeeLevel[] all;
         public static BeeLevel[] All => all ??= Build();
 
@@ -220,6 +262,16 @@ namespace RO.Bee
         {
             var l = new List<BeeLevel>(Hand);
             for (int i = Hand.Length; i < 30; i++) l.Add(Generate(i));
+            // zorluk eğrisi bütün bölümlerde tek elden: süre uzar, arı çoğalır, mürekkep daralır
+            for (int i = 0; i < l.Count; i++)
+            {
+                float d = i / 29f;
+                var L = l[i];
+                float boss = i % 10 == 9 ? 1.25f : 1f;
+                L.time = Mathf.Lerp(7f, 15f, d) * boss;
+                L.beesPerHive = Mathf.RoundToInt(Mathf.Lerp(9, 30, d) * boss / Mathf.Sqrt(L.hives.Length));
+                L.ink = Mathf.Min(L.ink, Mathf.Lerp(520, 250, d));
+            }
             return l.ToArray();
         }
 

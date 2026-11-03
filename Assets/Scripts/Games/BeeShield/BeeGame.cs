@@ -44,6 +44,7 @@ namespace RO.Bee
             sim = new BeeSim(level, BeeLevels.All[level], Random.Range(1, int.MaxValue));
             sim.Won += () => { Sfx.Play("jump-high", 0.7f); App.I.Win("bee", sim.level, BeeLevels.Count, "Kurtardın!", "Arılar kalkanı geçemedi.", 40, sim.Stars); };
             sim.Lost += msg => App.I.Lose(msg);
+            sim.LineBroken += () => { App.I.Shake(.7f); Sfx.Play("hurt", .9f, .7f); Toast.Show("Kalkan kırıldı!"); };
             sim.Started += () => { if (drawBar) Destroy(drawBar.gameObject); if (tip) tip.gameObject.SetActive(false); if (guide) guide.enabled = false; Sfx.Play("magic", 0.5f, 1.3f); };
             sim.LineHit += p =>
             {
@@ -211,6 +212,7 @@ namespace RO.Bee
         void UpdateHud()
         {
             if (sim.state == BeeState.Draw) hud.SetCounter("Mürekkep", sim.InkLeft / sim.L.ink);
+            else if (sim.shieldMax > 0) hud.SetCounter("Dayan " + Mathf.Max(0, Mathf.CeilToInt(sim.timer)) + " sn · Kalkan", sim.ShieldFrac);
             else hud.SetCounter("Dayan " + Mathf.Max(0, Mathf.CeilToInt(sim.timer)) + " sn", Mathf.Clamp01(1 - sim.timer / sim.L.time));
             if (boss && sim.state != BeeState.Draw) boss.SetHp(sim.timer / sim.L.time);
         }
@@ -238,6 +240,12 @@ namespace RO.Bee
                     a.SetPosition(i, p);
                     b.SetPosition(i, p + new Vector3(-1.2f * k, 1.2f * k, 0));
                 }
+            }
+            // savunmada kalkan aşındıkça çizgi kızarır, kırılınca kaybolur
+            if (sim.state != BeeState.Draw && sim.shieldMax > 0)
+            {
+                var sc = sim.broken ? Color.clear : Color.Lerp(Art.Hex("#E8402A"), Art.Hex("#22243A"), Mathf.Clamp01(sim.ShieldFrac * 2f));
+                foreach (var (ia, ib) in inks) { ia.startColor = ia.endColor = sc; ib.enabled = !sim.broken; }
             }
             // mürekkep azaldıkça çizilen çizgi kızarır: "az kaldı" uyarısı
             if (sim.state == BeeState.Draw && inks.Count > 0)

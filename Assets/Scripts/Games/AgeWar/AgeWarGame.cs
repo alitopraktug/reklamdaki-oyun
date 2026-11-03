@@ -8,8 +8,9 @@ namespace RO.War
     /// Altta altın, dört asker düğmesi, çağ atlama, özel saldırı ve iki kule yuvası; üstte iki üssün canı. Kurallar AgeWarSim'de.
     public class AgeWarGame : MonoBehaviour, IMiniGame
     {
-        // oyuncunun birlikleri her çağda başka renk Kenney karakteri; düşman o çağın canavarları
+        // oyuncunun birlikleri türe göre renk (yakın, nişancı, dev, efsane); çağ elindeki silahtan anlaşılır. Düşman o çağın canavarları
         static readonly string[] PlayerColor = { "beige", "green", "purple", "yellow" };
+        static readonly string[] MeleeColor = { "#8A6A4A", "#C8D0DC", "#5A6270", "#7CF7FF" };
         // [çağ][tür] = (kare a, kare b)
         static readonly (string a, string b)[][] EnemySprites =
         {
@@ -19,7 +20,7 @@ namespace RO.War
             new[] { ("saw_a", "saw_b"), ("fish_purple_up", "fish_purple_down"), ("slime_fire_walk_a", "slime_fire_walk_b"), ("worm_ring_move_a", "worm_ring_move_b") },
         };
         static readonly string[] UnitColor = { "Blue", "Green", "Red", "Yellow" };
-        static readonly float[] UnitScale = { 1f, .85f, 1.7f, 2.2f };
+        static readonly float[] UnitScale = { 1f, .92f, 1.4f, 1.7f };   // AgeWarSim.Body ile uyumlu
         // kulenin tepesindeki silah, çağa göre
         static readonly string[] TowerTop = { "rock", "bomb", "bomb_active", "gem_blue" };
         static readonly string[] BaseTile = { "terrain_stone_block_center", "bricks_brown", "bricks_grey", "block_blue" };
@@ -35,8 +36,8 @@ namespace RO.War
         /// Bir askerin ekrandaki hâli: gövde, gölge, can çubuğu ve küçük canlandırma sayaçları.
         class View
         {
-            public SpriteRenderer body, shadow, bar, barBg;
-            public float lunge, lastX, bob;
+            public SpriteRenderer body, shadow, bar, barBg, weapon;
+            public float lunge, lastX, bob, knock;
         }
 
         /// Yalnızca görüntü olan uçan nesne: mermi ya da öldürünce yükselen altın.
@@ -76,25 +77,31 @@ namespace RO.War
         int shownAge = -1, shownEnemyAge = -1, hintedFocus = -1;
         float hintCd = 8, alarmCd;
         bool gunSaid;
-        const float PanelH = 580;
+        const float PanelH = 240;
+        const float LungeTime = .28f, BaseCx = 3.9f;   // üssün tamamı ekranda
+        RectTransform topBar;
 
         public void Begin(int lvl)
         {
             level = lvl;
             bool boss = lvl % 10 == 9;
+            App.I.SetLandscape(true);
             App.I.SetBackground(Art.Hex("#8ED0FF"), Art.Hex("#DDF3FF"));
             hud = App.I.ShowHud("Çağlar Boyu Savaş · " + (lvl + 1), boss ? "BOSS SAVAŞI · üssü yık, çağ atla." : "Asker gönder, tecrübe topla, çağ atla.");
             if (hud.counterBox) hud.counterBox.gameObject.SetActive(false);   // bu oyunda sayaç alt panelde
             root = new GameObject("WarWorld").transform;
             root.SetParent(App.I.World, false);
             // ilk savaş öğretici: seçim sorulmaz, kısa savaş başlar. Sonrakilerde seçim, giriş kartı kapanınca gelir
-            if (lvl == 0) StartWar(false);
-            else StartCoroutine(ChooserAfterIntro(boss));
+            StartCoroutine(ChooserAfterIntro(boss));
         }
 
         System.Collections.IEnumerator ChooserAfterIntro(bool boss)
         {
             yield return null;   // giriş kartı Begin'den sonra açılır: bir kare bekle
+            // telefonun yan dönmesi birkaç kare sürer; dünya yatay ölçüyle kurulsun
+            for (float w = 0; w < 1.5f && Scr.W <= Scr.H; w += Time.unscaledDeltaTime) yield return null;
+            yield return null;
+            if (level == 0) { if (sim == null) StartWar(false); yield break; }
             while (App.I.IntroShowing) yield return null;
             if (sim == null) ShowChooser(boss);
         }
@@ -107,18 +114,18 @@ namespace RO.War
             dim.rectTransform.Fill(0, 0, 1, 1);
             dim.raycastTarget = true;
             var title = UI.Stroke(UI.Drop(UI.Txt(chooser, "Nasıl savaşalım?", 76, Color.white), Art.Hex("#0B1D63"), 8), Art.Hex("#0B1D63"), 4);
-            title.rectTransform.At(.5f, .5f, .5f, .5f, 0, 520, 1000, 120);
+            title.rectTransform.At(.5f, .5f, .5f, .5f, 0, 270, 1000, 120);
             bool lastLong = PlayerPrefs.GetInt("warLong", 0) == 1;
-            ModeCard(false, 230, boss, !lastLong);
-            ModeCard(true, -230, boss, lastLong);
+            ModeCard(false, -460, boss, !lastLong);
+            ModeCard(true, 460, boss, lastLong);
         }
 
-        void ModeCard(bool isLong, float y, bool boss, bool highlight)
+        void ModeCard(bool isLong, float x, bool boss, bool highlight)
         {
             int mul = boss ? BossView.RewardMul : 1;
             int baseReward = Mathf.RoundToInt((isLong ? LongReward : ShortReward) * (1 + 0.03f * level)) * mul;
             var b = UI.Btn(chooser, Art.RoundRect(isLong ? "warlong" : "warshort", 160, 120, 44, Art.Hex(isLong ? "#FF9D3D" : "#4A8BFF"), Art.Hex(isLong ? "#D9631A" : "#234DD3"), Art.Hex("#0B1D63"), 6), null, 0, Color.white, () => StartWar(isLong), false);
-            b.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, 0, y, 900, 400);
+            b.GetComponent<RectTransform>().At(.5f, .5f, .5f, .5f, x, -60, 860, 400);
             if (highlight) b.gameObject.AddComponent<Breathe>();
             var name = UI.Stroke(UI.Txt(b.transform, isLong ? "UZUN SAVAŞ" : "KISA SAVAŞ", 70, Color.white, TextAnchor.UpperLeft), Art.Hex("#0B1D63"), 4);
             name.rectTransform.Fill(0, 0, 1, 1, 50, 40, 40, 40);
@@ -136,6 +143,7 @@ namespace RO.War
 
         void StartWar(bool isLong)
         {
+            if (sim != null) return;
             longWar = isLong;
             PlayerPrefs.SetInt("warLong", isLong ? 1 : 0);
             PlayerPrefs.Save();
@@ -165,6 +173,8 @@ namespace RO.War
             if (chooser) Destroy(chooser.gameObject);
             if (root) Destroy(root.gameObject);
             if (panel) Destroy(panel.gameObject);
+            if (topBar) Destroy(topBar.gameObject);
+            App.I.SetLandscape(false);
             Destroy(gameObject);
         }
 
@@ -175,7 +185,7 @@ namespace RO.War
             var area = App.I.GameArea(PanelH + 20);
             k = area.width / AgeWarSim.Length;
             x0 = area.xMin;
-            groundY = area.yMin + area.height * 0.32f;
+            groundY = area.yMin + 1.3f;
             groundArea = area;
             sky = new GameObject("sky").transform; sky.SetParent(root, false);
             ground = new GameObject("ground").transform; ground.SetParent(root, false);
@@ -200,6 +210,11 @@ namespace RO.War
             bg.size = new Vector2(w / s + size.x, size.y);
             bg.transform.localScale = Vector3.one * s;
             bg.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 5);
+            var skyTop = Art.Hex(new[] { "#6FBDFF", "#5FB48A", "#F0B46A", "#4A2E8A" }[age]);
+            var grad = RoadKit.Sr(sky, "skygrad", Art.Gradient("warsky" + age, skyTop, new Color(skyTop.r, skyTop.g, skyTop.b, 0)), -195);
+            var gs = grad.sprite.bounds.size;
+            grad.transform.localScale = new Vector3(w * 1.1f / gs.x, h * .62f / gs.y, 1);
+            grad.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y + h * .19f, 4.5f);
             var px = Art.Pixel();
             var veil = RoadKit.Sr(sky, "veil", px, -190);
             veil.color = Art.Hex(AgeVeil[age]);
@@ -224,20 +239,29 @@ namespace RO.War
         void BuildBase(Transform b, int age, bool enemy)
         {
             for (int i = b.childCount - 1; i >= 0; i--) Destroy(b.GetChild(i).gameObject);
-            float w = AgeWarSim.BaseRange * k * 1.1f, block = w / 2f;
+            float w = AgeWarSim.BaseRange * k * 1.25f, block = w / 2f;
             string tile = enemy ? EnemyBaseTile[age] : BaseTile[age];
-            float cx = X(enemy ? AgeWarSim.Length - AgeWarSim.BaseRange * .45f : AgeWarSim.BaseRange * .45f);
-            int rows = 3 + age;
+            float cx = X(enemy ? AgeWarSim.Length - BaseCx : BaseCx);
+            int rows = 2 + age;
+            const int BaseOrder = 25;   // askerler üssün içinden çıkar
             for (int r = 0; r < rows; r++)
             for (int c = 0; c < 2; c++)
             {
-                var s = RoadKit.Sr(b, "block", Art.Tile(tile), 10);
+                var s = RoadKit.Sr(b, "block", Art.Tile(tile), BaseOrder);
                 s.transform.localScale = Vector3.one * block / s.sprite.bounds.size.x;
                 s.transform.position = new Vector3(cx + (c - .5f) * block, groundY + (r + .5f) * block, 0);
             }
-            var flag = RoadKit.Sr(b, "flag", Art.Tile(enemy ? "flag_red_a" : "flag_blue_a"), 11);
+            // mazgal: damda küçük dişler
+            for (int m = 0; m < 3; m++)
+            {
+                var cr = RoadKit.Sr(b, "crenel", Art.Tile(tile), BaseOrder);
+                float cs = block * .42f;
+                cr.transform.localScale = Vector3.one * cs / cr.sprite.bounds.size.x;
+                cr.transform.position = new Vector3(cx + (m - 1) * block * .78f, groundY + rows * block + cs / 2, 0);
+            }
+            var flag = RoadKit.Sr(b, "flag", Art.Tile(enemy ? "flag_red_a" : "flag_blue_a"), BaseOrder + 1);
             flag.transform.localScale = Vector3.one * block / flag.sprite.bounds.size.x;
-            flag.transform.position = new Vector3(cx, groundY + (rows + .5f) * block, 0);
+            flag.transform.position = new Vector3(cx, groundY + (rows + .9f) * block, 0);
             int bs = enemy ? 1 : 0;
             baseTop[bs] = groundY + rows * block;
 
@@ -251,11 +275,11 @@ namespace RO.War
                 float tx = cx + side * block, small = block * .55f;
                 for (int r = 0; r < 2; r++)
                 {
-                    var tb = RoadKit.Sr(b, "towerblock", Art.Tile(tile), 12);
+                    var tb = RoadKit.Sr(b, "towerblock", Art.Tile(tile), BaseOrder + 1);
                     tb.transform.localScale = Vector3.one * small / tb.sprite.bounds.size.x;
                     tb.transform.position = new Vector3(tx, baseTop[bs] + (r + .5f) * small, 0);
                 }
-                var top = RoadKit.Sr(b, "towertop", Art.Tile(TowerTop[tw.age]), 13);
+                var top = RoadKit.Sr(b, "towertop", Art.Tile(TowerTop[tw.age]), BaseOrder + 2);
                 top.transform.localScale = Vector3.one * small * 1.2f / top.sprite.bounds.size.x;
                 top.transform.position = new Vector3(tx, baseTop[bs] + 2.6f * small, 0);
             }
@@ -270,21 +294,20 @@ namespace RO.War
             bg.rectTransform.Fill(0, 0, 1, 1, 16, 16, 16, 0);
             bg.raycastTarget = true;
 
-            // üs canları
-            var hpRow = UI.Node(panel, "hp").Fill(0, 1, 1, 1, 40, -90, 40, 20);
-            myHp = Bar(hpRow, 0, .46f, Art.Hex("#3EA6FF"));
-            enemyHp = Bar(hpRow, .54f, 1, Art.Hex("#FF5A4E"));
-            ageText = UI.Txt(hpRow, "", 26, Color.white, TextAnchor.LowerLeft);
-            ageText.rectTransform.Fill(0, 0, .5f, 1, 0, 38, 0, -30);
-            enemyAgeText = UI.Txt(hpRow, "", 26, Color.white, TextAnchor.LowerRight);
-            enemyAgeText.rectTransform.Fill(.5f, 0, 1, 1, 0, 38, 0, -30);
+            // üstte üs canları, ortada altın ve asker sayısı
+            topBar = UI.Node(App.I.Safe, "WarTop").Fill(0, 1, 1, 1, 40, -210, 40, 170);
+            myHp = Bar(topBar, 0, .28f, Art.Hex("#3EA6FF"));
+            enemyHp = Bar(topBar, .72f, 1, Art.Hex("#FF5A4E"));
+            ageText = UI.Stroke(UI.Txt(topBar, "", 28, Color.white, TextAnchor.UpperLeft), new Color(0, 0, 0, .5f), 2);
+            ageText.rectTransform.Fill(0, 0, .28f, 0, 0, -38, 0, 2);
+            enemyAgeText = UI.Stroke(UI.Txt(topBar, "", 28, Color.white, TextAnchor.UpperRight), new Color(0, 0, 0, .5f), 2);
+            enemyAgeText.rectTransform.Fill(.72f, 0, 1, 0, 0, -38, 0, 2);
+            goldText = UI.Stroke(UI.Txt(topBar, "", 40, UI.Sun, TextAnchor.MiddleCenter), new Color(0, 0, 0, .5f), 3);
+            goldText.rectTransform.Fill(.28f, 0, .72f, 1, 0, -14, 0, -14);
 
-            goldText = UI.Stroke(UI.Txt(panel, "", 44, UI.Sun, TextAnchor.MiddleLeft), new Color(0, 0, 0, .4f), 3);
-            goldText.rectTransform.Fill(0, 1, 1, 1, 50, -150, 50, 96);
-
-            var row = UI.Node(panel, "units").Fill(0, 0, 1, 1, 40, 250, 40, 160);
+            var row = UI.Node(panel, "units").Fill(0, 0, 1, 1, 34, 34, 34, 14);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 14; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            hl.spacing = 12; hl.childControlWidth = hl.childControlHeight = true; hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             for (int i = 0; i < AgeWarSim.Kinds; i++)
             {
                 int ii = i;
@@ -304,9 +327,7 @@ namespace RO.War
             }
 
             // kule yuvaları: boşsa kur, eski çağdansa yenile, bu çağınsa iki dokunuşla sat
-            var row3 = UI.Node(panel, "towers").Fill(0, 0, 1, 0, 40, 150, 40, -236);
-            var hl3 = row3.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl3.spacing = 18; hl3.childControlWidth = hl3.childControlHeight = true; hl3.childForceExpandWidth = hl3.childForceExpandHeight = true;
+            var row3 = row;
             for (int i = 0; i < AgeWarSim.TowerSlots; i++)
             {
                 int ii = i;
@@ -317,9 +338,7 @@ namespace RO.War
                 towerTexts[i].verticalOverflow = VerticalWrapMode.Truncate;   // best fit yalnızca taşma kesilince küçültür
             }
 
-            var row2 = UI.Node(panel, "actions").Fill(0, 0, 1, 0, 40, 30, 40, -136);
-            var hl2 = row2.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl2.spacing = 18; hl2.childControlWidth = hl2.childControlHeight = true; hl2.childForceExpandWidth = hl2.childForceExpandHeight = true;
+            var row2 = row;
             evoBtn = UI.Btn(row2, Art.Ui("Yellow", "button_rectangle_depth_gradient"), null, 0, UI.Ink, () => { if (!sim.Evolve()) Toast.Show(sim.XpReady ? "Çağ atlamak için " + sim.EvolveCost + " altın gerekli." : "Çağ atlamak için daha çok tecrübe topla."); else BuildBase(playerBase, sim.age, false); });
             evoFill = FillBar(evoBtn.transform, new Color(1, 1, 1, .35f));
             evoText = UI.Txt(evoBtn.transform, "", 30, UI.Ink);
@@ -383,6 +402,7 @@ namespace RO.War
                 c.transform.localScale = Vector3.one * .45f / c.sprite.bounds.size.x;
                 flyers.Add(new Flyer { sr = c, from = pos, to = pos + Vector3.up * 1.6f, dur = .7f, coin = true });
             }
+            if (v.weapon) Destroy(v.weapon.gameObject);
             Destroy(v.body.gameObject); Destroy(v.shadow.gameObject); Destroy(v.bar.gameObject); Destroy(v.barBg.gameObject);
             views.Remove(u);
         }
@@ -391,12 +411,20 @@ namespace RO.War
         {
             if (from != null && views.TryGetValue(from, out var fv))
             {
-                fv.lunge = .18f;
+                fv.lunge = LungeTime;
                 if (from.def.range > 6)
                 {
                     Vector3 dst = to != null && views.TryGetValue(to, out var tv) ? tv.body.transform.position : new Vector3(X(from.side == 0 ? AgeWarSim.Length - 3 : 3), groundY + 1, 0);
                     Shoot(fv.body.transform.position + Vector3.up * .3f, dst, to, from.age);
                 }
+            }
+            // yakın vuruş: temas noktasında kıvılcım, vurulan geri sekiyor
+            if (from != null && from.def.range <= 6 && to != null && views.TryGetValue(to, out var mv) && views.TryGetValue(from, out var mf))
+            {
+                mv.knock = .16f;
+                var hitAt = Vector3.Lerp(mf.body.transform.position, mv.body.transform.position, .5f);
+                App.I.Fx.Burst(hitAt, new Color(1, .9f, .5f), 6, 5f, .16f, -8f, .25f);
+                Sfx.Play("bump", .22f, 1f + Random.value * .4f);
             }
             if (from == null && to != null && views.TryGetValue(to, out var gv))
             {
@@ -432,7 +460,7 @@ namespace RO.War
         {
             var sr = RoadKit.Sr(root, "shot", age == 0 ? Art.Rock() : age == 2 ? Art.Dot() : Art.Pixel(), 30);
             sr.color = Art.Hex(ShotColor[age]);
-            float sz = age == 0 ? .3f : age == 2 ? .22f : .1f;
+            float sz = age == 0 ? .42f : age == 2 ? .3f : .15f;
             sr.transform.localScale = new Vector3((age == 1 || age == 3 ? 5f : 1f) * sz / sr.sprite.bounds.size.x, sz / sr.sprite.bounds.size.y, 1);
             flyers.Add(new Flyer { sr = sr, from = from, to = to, target = target, dur = age == 3 ? .08f : .2f });
         }
@@ -509,7 +537,7 @@ namespace RO.War
             for (int i = 0; i < sellArmed.Length; i++) sellArmed[i] = Mathf.Max(0, sellArmed[i] - dt);
             CounterHint(dt);
             Refresh(false);
-            float unitH = 1.25f;
+            float unitH = 2.45f;
             foreach (var u in sim.units)
             {
                 if (!views.TryGetValue(u, out var v))
@@ -525,6 +553,12 @@ namespace RO.War
                     v.shadow.color = new Color(0, 0, 0, .3f);
                     v.barBg.color = new Color(0, 0, 0, .55f);
                     v.bar.color = u.side == 0 ? Art.Hex("#5FD3FF") : Art.Hex("#FF6A5E");
+                    if (u.side == 0)
+                    {
+                        bool gun = u.def.range > 6;
+                        v.weapon = RoadKit.Sr(root, "weapon", gun ? Art.Gun(Mathf.Min(u.age, 3)) : Art.Pixel(), 21);
+                        if (!gun) v.weapon.color = Art.Hex(MeleeColor[u.age]);
+                    }
                     views[u] = v;
                     App.I.Fx.Burst(new Vector3(X(u.x), groundY + .2f, 0), new Color(1, 1, 1, .7f), 6, 2f, .2f, -4f, .35f);   // doğuş pırıltısı
                 }
@@ -532,10 +566,11 @@ namespace RO.War
                 v.lastX = u.x;
                 if (moving) v.bob += dt * (u.def.speed * 2.2f);
                 v.lunge = Mathf.Max(0, v.lunge - dt);
+                v.knock = Mathf.Max(0, v.knock - dt);
                 bool walk = moving ? Mathf.Sin(v.bob * 6) > 0 : Mathf.Sin(t * 3 + u.x) > 0;
                 var es = EnemySprites[u.age][u.kind];
                 Sprite spr = u.side == 0
-                    ? Art.Char("character_" + PlayerColor[u.age] + (walk ? "_walk_a" : "_walk_b"))
+                    ? Art.Char("character_" + PlayerColor[u.kind] + (walk ? "_walk_a" : "_walk_b"))
                     : Art.Enemy(walk ? es.a : es.b);
                 v.body.sprite = spr;
                 float scale = UnitScale[u.kind] * unitH / Mathf.Max(.01f, spr.bounds.size.y);
@@ -543,14 +578,31 @@ namespace RO.War
                 float h = spr.bounds.size.y * scale;
                 int dirX = u.side == 0 ? 1 : -1;
                 float hop = moving ? Mathf.Abs(Mathf.Sin(v.bob * 6)) * .1f : 0;
-                float lunge = Mathf.Sin(v.lunge / .18f * Mathf.PI) * .25f * dirX;   // vururken öne atılır
-                v.body.transform.position = new Vector3(X(u.x) + lunge, groundY + h / 2 + hop + (u.hit > 0 ? .08f : 0), -u.x * 0.001f);
-                v.body.transform.rotation = Quaternion.Euler(0, 0, moving ? Mathf.Sin(v.bob * 6) * 4f * dirX : 0);
+                float swing = Mathf.Sin(v.lunge / LungeTime * Mathf.PI);
+                float reachX = u.def.range > 6 ? -.18f : .55f;                  // yakın dövüşçü öne atılır, nişancı geri teper
+                float lunge = (swing * reachX - Mathf.Sin(v.knock / .16f * Mathf.PI) * .22f) * dirX;
+                v.body.transform.position = new Vector3(X(u.x) + lunge, groundY + h / 2 + hop, -u.x * 0.001f);
+                v.body.transform.rotation = Quaternion.Euler(0, 0, (moving ? Mathf.Sin(v.bob * 6) * 4f * dirX : 0) - swing * 14f * dirX);
+                if (v.weapon)
+                {
+                    bool gun = u.def.range > 6;
+                    float size = h * (gun ? .55f : .62f);
+                    var ws = v.weapon.sprite.bounds.size;
+                    v.weapon.transform.localScale = gun ? Vector3.one * size / ws.x : new Vector3(size * .16f / ws.x, size / ws.y, 1);
+                    // sopa/kılıç vururken geriden öne iner
+                    float ang = gun ? 0 : -25f - swing * 95f;
+                    v.weapon.transform.rotation = Quaternion.Euler(0, 0, ang);
+                    var up = v.weapon.transform.up * (gun ? 0 : size / 2);
+                    v.weapon.transform.position = v.body.transform.position + new Vector3(h * .22f, -h * .05f, -.01f) + up;
+                }
                 float sw = Mathf.Abs(spr.bounds.size.x * scale) * .9f;
                 v.shadow.transform.localScale = new Vector3(sw / Art.Dot().bounds.size.x, sw * .25f / Art.Dot().bounds.size.y, 1);
                 v.shadow.transform.position = new Vector3(X(u.x) + lunge, groundY + .03f, 0);
-                v.body.color = u.hit > 0 ? new Color(1, .6f, .6f) : Color.white;
-                float bw = .9f, frac = Mathf.Clamp01(u.hp / (float)u.maxHp), ps = Art.Pixel().bounds.size.x;
+                v.body.color = u.hit > 0 ? new Color(1, .55f, .55f) : Color.white;
+                // can çubuğu yalnızca yara alınca: kalabalıkta üst üste çubuk olmasın
+                bool hurt = u.hp < u.maxHp;
+                if (v.bar.enabled != hurt) { v.bar.enabled = hurt; v.barBg.enabled = hurt; }
+                float bw = 1.3f, frac = Mathf.Clamp01(u.hp / (float)u.maxHp), ps = Art.Pixel().bounds.size.x;
                 v.barBg.transform.localScale = new Vector3(bw / ps, .12f / ps, 1);
                 v.barBg.transform.position = new Vector3(X(u.x), groundY + h + .2f, 0);
                 v.bar.transform.localScale = new Vector3(bw * frac / ps, .08f / ps, 1);
@@ -584,7 +636,7 @@ namespace RO.War
             {
                 var d = AgeWarSim.Units[sim.age][i];
                 unitTexts[i].text = d.name + "\n" + d.cost;
-                unitIcons[i].sprite = Art.Char("character_" + PlayerColor[sim.age] + (i == 1 ? "_jump" : i == 2 ? "_idle" : i == 3 ? "_climb_a" : "_front"));
+                unitIcons[i].sprite = Art.Char("character_" + PlayerColor[i] + "_front");
                 unitIcons[i].preserveAspect = true;
                 unitBtns[i].GetComponent<Image>().color = sim.CanBuy(i) ? Color.white : new Color(.6f, .6f, .6f, 1);
             }
@@ -594,7 +646,7 @@ namespace RO.War
                 bool current = tw != null && tw.age >= sim.age;
                 string label = current
                     ? (sellArmed[i] > 0 ? "Sat? +" + AgeWarSim.Refund(tw) : tw.def.name + " · sat")
-                    : (tw == null ? "Kule kur: " : "Yenile: ") + AgeWarSim.Towers[sim.age].name + " · " + sim.TowerCostFor(i);
+                    : (tw == null ? "Kule kur\n" : "Yenile\n") + AgeWarSim.Towers[sim.age].name + "\n" + sim.TowerCostFor(i);
                 towerTexts[i].text = label;
                 towerBtns[i].GetComponent<Image>().sprite = Art.Ui(current ? (sellArmed[i] > 0 ? "Red" : "Green") : "Grey", "button_rectangle_depth_gradient");
                 towerBtns[i].GetComponent<Image>().color = current || sim.CanBuildTower(i) ? Color.white : new Color(.75f, .75f, .75f, 1);

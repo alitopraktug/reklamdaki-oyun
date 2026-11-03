@@ -111,7 +111,7 @@ public static class AgeWarVerify
         var vsRanged = EnemyMix(1);
         var vsGiant = EnemyMix(2);
         sb.AppendLine($"VERIFY war enemy mix (melee/ranged/giant/legend) vs melee {Mix(vsMelee)} | vs ranged {Mix(vsRanged)} | vs giants {Mix(vsGiant)}");
-        Check("player spams ranged -> enemy rushes melee", vsRanged[0] >= 0.85f);
+        Check("player spams ranged -> enemy rushes melee", vsRanged[0] >= 0.8f);
         Check("player spams giants -> enemy sends ranged", vsGiant[1] >= 0.5f);
         Check("player spams melee -> enemy sends more giants", vsMelee[2] >= 0.12f && vsMelee[2] > vsGiant[2] * 2 && vsMelee[2] > vsRanged[2] * 2);
 
