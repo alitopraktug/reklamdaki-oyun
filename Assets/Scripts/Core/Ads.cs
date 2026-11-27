@@ -52,6 +52,7 @@ namespace RO
     {
         readonly string appKey, unitId;
         LevelPlayRewardedAd ad;
+        float backoff = 15f;
         bool started, rewarded;
         Action<bool> pending;
 
@@ -81,8 +82,10 @@ namespace RO
             ad.OnAdRewarded += (info, reward) => rewarded = true;
             ad.OnAdClosed += info => Closed();
             ad.OnAdDisplayFailed += (info, err) => { Debug.LogWarning("Reklam gösterilemedi: " + err); Finish(false); };
-            ad.OnAdLoadFailed += err => Monetize.Later(30f, () => ad.LoadAd());
+            ad.OnAdLoadFailed += err => { backoff = Mathf.Min(backoff * 2, 300f); Monetize.Later(backoff, () => ad.LoadAd()); };
+            ad.OnAdLoaded += _ => backoff = 15f;
             ad.LoadAd();
+            // yükleme hatasında geri çekilme: 30, 60, 120… en çok 5 dk
         }
 
         public void Show(Action<bool> done)

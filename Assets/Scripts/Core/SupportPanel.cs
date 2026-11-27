@@ -32,6 +32,10 @@ namespace RO
             {
                 m.Text("Teşekkürler, sen bir destekçisin!", 48, 120, Color.white).font = UI.Display;
             }
+            else if (mon.store.Price.Length == 0 && !Application.isEditor)
+            {
+                m.Text("Mağazaya şu an ulaşılamıyor, birazdan tekrar dene.", 36, 110, new Color(1, 1, 1, .75f));
+            }
             else
             {
                 string price = mon.store.Price;

@@ -2,6 +2,12 @@
 
 Dal: `att`. Bütün testler (11 Verify takımı) geçiyor.
 
+## 27 Kasım eklenenler
+- Reklam yüklenemezse 30 sn, 60 sn, 120 sn… en çok 5 dk arayla yeniden deneniyor (G5).
+- Mağaza fiyatı gelmezse Destek ol düğmesi yerine "Mağazaya şu an ulaşılamıyor" yazıyor (G15).
+- 12 Verify takımı geçiyor; Windows derlemesi `Builds/ReklamdakiOyun-Windows.zip` (git dışında).
+- Android/iOS modülü kurulu değil: mağaza derlemesi kullanıcı modülleri kurunca `ProjectSetup.BuildAndroid` ile alınacak.
+
 ## 3 Kasım eklenenler
 - Çağlar Boyu Savaş yatay oynanıyor (çıkınca dikeye döner; telefonda denenmedi). Askerler gövde genişliğine göre sıralanıyor, üssün içinden çıkıyor, üst üste binmiyor. Vuruş animasyonu ve silahlar eklendi, renk türe göre.
 - Arı Kalkanı: süre/arı/mürekkep eğrisi ve 4. bölümden kalkan aşınması.
