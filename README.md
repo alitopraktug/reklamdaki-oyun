@@ -4,7 +4,7 @@ Reklamlarda görünen ama indirince çıkmayan oyunları gerçekten oynanabilir 
 
 > **In English:** A Unity 6 mobile game that makes the fake games from mobile ads actually playable: six level-based games with 170 levels and 15 bosses, a small town to build, and a party mode for 2 to 4 players on one phone. Game rules live in plain C# simulations, so levels can be checked automatically.
 
-![Tanıtım görseli](StoreArt/play_feature_1024x500.png)
+<img src="StoreArt/logo.png" alt="Reklamdaki Oyun logosu" width="420">
 
 **Durum:** geliştiriliyor, mağazada değil.
 
